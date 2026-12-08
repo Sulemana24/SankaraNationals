@@ -1,0 +1,12 @@
+export { HeroSection } from "./HeroSection";
+export { MatchdayStrip } from "./MatchdayStrip";
+export { LatestResultSection } from "./LatestResultSection";
+export { StandingsSection } from "./StandingsSection";
+export { NewsSection } from "./NewsSection";
+export { PlayersSection } from "./PlayersSection";
+export { FixturesSection } from "./FixturesSection";
+export { IdentitySection } from "./IdentitySection";
+export { SponsorsSection } from "./SponsorsSection";
+export { NewsletterSection } from "./NewsletterSection";
+export { PrimaryLink } from "./PrimaryLink";
+export * from "./data";
