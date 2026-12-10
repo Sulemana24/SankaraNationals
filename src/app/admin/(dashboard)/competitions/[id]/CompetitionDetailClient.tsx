@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -20,7 +20,6 @@ import {
 } from "@/lib/stores/competition-store";
 import { useClubs, useClubStoreReady } from "@/lib/stores/club-store";
 import type { Club } from "@/lib/types/club";
-import { Suspense } from "react";
 
 function statusStyle(status: string) {
   switch (status) {
@@ -46,8 +45,13 @@ function formatDate(date: string) {
   });
 }
 
-export default function CompetitionDetailsPage() {
-  const params = useParams<{ id: string }>();
+interface CompetitionDetailClientProps {
+  competitionId: string;
+}
+
+export default function CompetitionDetailClient({
+  competitionId,
+}: CompetitionDetailClientProps) {
   const router = useRouter();
 
   const competitions = useCompetitions();
@@ -56,7 +60,7 @@ export default function CompetitionDetailsPage() {
   const clubs = useClubs();
   const clubsReady = useClubStoreReady();
 
-  const competition = competitions.find((item) => item.id === params.id);
+  const competition = competitions.find((item) => item.id === competitionId);
 
   // Loading guard first — before any early return that would skip hooks
   if (!competitionsReady || !clubsReady) {
@@ -93,7 +97,6 @@ export default function CompetitionDetailsPage() {
     currentSeason?.participatingClubIds.includes(club.id),
   );
 
-  const competitionId = competition.id;
   const competitionName = competition.name;
 
   function handleDelete() {

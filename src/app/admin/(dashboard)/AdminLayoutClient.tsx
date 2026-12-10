@@ -25,6 +25,7 @@ import {
   Ticket,
   Handshake,
   Images,
+  ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
 import Logo from "../../../../public/images/logoBlue.png";
@@ -40,97 +41,43 @@ const adminNavigation = [
   {
     group: "Overview",
     items: [
-      {
-        name: "Dashboard",
-        href: "/admin/dashboard",
-        icon: LayoutDashboard,
-      },
+      { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     ],
   },
   {
     group: "Club Management",
     items: [
-      {
-        name: "Clubs",
-        href: "/admin/clubs",
-        icon: Building2,
-      },
-      {
-        name: "Players",
-        href: "/admin/players",
-        icon: Users,
-      },
-      {
-        name: "Membership",
-        href: "/admin/membership",
-        icon: User,
-      },
+      { name: "Clubs", href: "/admin/clubs", icon: Building2 },
+      { name: "Players", href: "/admin/players", icon: Users },
+      { name: "Membership", href: "/admin/membership", icon: User },
     ],
   },
   {
     group: "Football Operations",
     items: [
-      {
-        name: "Matches",
-        href: "/admin/matches",
-        icon: Calendar,
-      },
-      {
-        name: "Fixtures",
-        href: "/admin/fixtures",
-        icon: CalendarDays,
-      },
-      {
-        name: "Competitions",
-        href: "/admin/competitions",
-        icon: Trophy,
-      },
-      {
-        name: "League Table",
-        href: "/admin/league-table",
-        icon: ListOrdered,
-      },
+      { name: "Matches", href: "/admin/matches", icon: Calendar },
+      { name: "Fixtures", href: "/admin/fixtures", icon: CalendarDays },
+      { name: "Competitions", href: "/admin/competitions", icon: Trophy },
+      { name: "League Table", href: "/admin/league-table", icon: ListOrdered },
     ],
   },
   {
     group: "Commercial",
     items: [
-      {
-        name: "Tickets",
-        href: "/admin/tickets",
-        icon: Ticket,
-      },
-      {
-        name: "Sponsors",
-        href: "/admin/sponsors",
-        icon: Handshake,
-      },
+      { name: "Tickets", href: "/admin/tickets", icon: Ticket },
+      { name: "Sponsors", href: "/admin/sponsors", icon: Handshake },
     ],
   },
   {
     group: "Media & Communications",
     items: [
-      {
-        name: "News",
-        href: "/admin/news",
-        icon: Newspaper,
-      },
-      {
-        name: "Media",
-        href: "/admin/media",
-        icon: Images,
-      },
+      { name: "News", href: "/admin/news", icon: Newspaper },
+      { name: "Media", href: "/admin/media", icon: Images },
     ],
   },
   {
     group: "System",
-    items: [
-      {
-        name: "Settings",
-        href: "/admin/settings",
-        icon: Settings,
-      },
-    ],
+    items: [{ name: "Settings", href: "/admin/settings", icon: Settings }],
   },
 ];
 
@@ -168,7 +115,7 @@ function SidebarContent({
   return (
     <div className="flex h-full flex-col bg-white">
       {/* Logo */}
-      <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-100 px-6">
+      <div className="flex h-20 shrink-0 items-center justify-between border-b border-[#02167f]/10 px-6">
         <Link
           href="/admin/dashboard"
           className="flex items-center gap-3"
@@ -197,7 +144,7 @@ function SidebarContent({
         {closeMobile && (
           <button
             onClick={closeMobile}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden"
+            className="rounded-lg p-2 text-slate-500 hover:bg-[#02167f]/5 hover:text-[#02167f] md:hidden"
             aria-label="Close sidebar"
           >
             <X size={20} />
@@ -209,7 +156,7 @@ function SidebarContent({
       <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
         {adminNavigation.map((section) => (
           <div key={section.group}>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b58b00]">
               {section.group}
             </p>
 
@@ -257,7 +204,7 @@ function SidebarContent({
       </nav>
 
       {/* Bottom actions */}
-      <div className="shrink-0 space-y-2 border-t border-slate-100 p-4">
+      <div className="shrink-0 space-y-2 border-t border-[#02167f]/10 p-4">
         <Link
           href="/"
           target="_blank"
@@ -307,7 +254,7 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200 bg-white md:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[#02167f]/10 bg-white md:block">
         <SidebarContent pathname={pathname} />
       </aside>
 
@@ -343,14 +290,15 @@ export default function AdminLayout({
 
       {/* Main Content */}
       <div className="min-h-screen min-w-0 md:pl-64">
-        {/* Top Navbar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        {/* ==================== TOP BAR ==================== */}
+        <header className="sticky top-0 z-30 border-b border-[#02167f]/10 bg-white shadow-[0_1px_0_0_rgba(2,22,127,0.04)]">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            {/* Left: menu + page identity */}
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setIsMobileSidebarOpen(true)}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+                className="rounded-lg p-2 text-slate-600 transition hover:bg-[#02167f]/5 hover:text-[#02167f] md:hidden"
                 aria-label="Open menu"
                 aria-expanded={isMobileSidebarOpen}
               >
@@ -358,28 +306,36 @@ export default function AdminLayout({
               </button>
 
               <div className="min-w-0">
-                <p className="truncate text-base font-bold text-[#02167f] sm:text-lg">
-                  {activePage}
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#b58b00]">
+                  Administration
                 </p>
-                <p className="hidden text-[11px] text-slate-400 sm:block">
-                  Sankara Nationals Football Club
-                </p>
+                <div className="mt-0.5 flex items-baseline gap-2">
+                  <p className="truncate text-base font-bold tracking-tight text-[#02167f] sm:text-lg">
+                    {activePage}
+                  </p>
+                  <span className="hidden h-3 w-px bg-[#02167f]/20 sm:block" />
+                  <p className="hidden truncate text-[11px] font-medium text-slate-400 sm:block">
+                    Sankara Nationals FC
+                  </p>
+                </div>
+                <span className="mt-1 block h-[2px] w-8 rounded-full bg-[#ffd014] sm:hidden" />
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            {/* Right: notifications + profile */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               {/* Notifications */}
               <Dropdown
                 trigger={
                   <button
                     type="button"
-                    className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-[#02167f]"
+                    className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-slate-500 transition hover:border-[#02167f]/10 hover:bg-[#02167f]/5 hover:text-[#02167f]"
                     aria-label="Notifications"
                   >
                     <Bell size={20} />
 
                     {unreadCount > 0 && (
-                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ffd014] px-1 text-[9px] font-extrabold text-[#02167f]">
+                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ffd014] px-1 text-[9px] font-extrabold text-[#02167f] ring-2 ring-white">
                         {unreadCount > 9 ? "9+" : unreadCount}
                       </span>
                     )}
@@ -387,10 +343,15 @@ export default function AdminLayout({
                 }
                 content={
                   <>
-                    <div className="flex items-center justify-between border-b border-slate-100 p-3">
-                      <h3 className="font-bold text-slate-900">
-                        Notifications
-                      </h3>
+                    <div className="flex items-center justify-between border-b border-[#02167f]/10 p-3">
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#b58b00]">
+                          Inbox
+                        </p>
+                        <h3 className="font-bold text-[#02167f]">
+                          Notifications
+                        </h3>
+                      </div>
 
                       {unreadCount > 0 && (
                         <button
@@ -403,7 +364,7 @@ export default function AdminLayout({
                               })),
                             )
                           }
-                          className="text-xs font-semibold text-[#02167f] hover:underline"
+                          className="text-xs font-bold text-[#02167f] hover:text-[#b58b00] hover:underline"
                         >
                           Mark all read
                         </button>
@@ -424,7 +385,7 @@ export default function AdminLayout({
                               ),
                             )
                           }
-                          className="flex w-full gap-3 border-b border-slate-100 p-3 text-left transition hover:bg-slate-50"
+                          className="flex w-full gap-3 border-b border-[#02167f]/5 p-3 text-left transition hover:bg-[#02167f]/5"
                         >
                           <span
                             className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
@@ -441,7 +402,7 @@ export default function AdminLayout({
                             <span className="mt-0.5 block text-xs text-slate-500">
                               {notification.message}
                             </span>
-                            <span className="mt-1 block text-[10px] text-slate-400">
+                            <span className="mt-1 block text-[10px] uppercase tracking-wider text-slate-400">
                               {notification.time}
                             </span>
                           </span>
@@ -449,10 +410,10 @@ export default function AdminLayout({
                       ))}
                     </div>
 
-                    <div className="border-t border-slate-100 p-3">
+                    <div className="border-t border-[#02167f]/10 p-3">
                       <Link
                         href="/admin/notifications"
-                        className="block text-center text-xs font-bold text-[#02167f] hover:underline"
+                        className="block text-center text-xs font-bold uppercase tracking-wider text-[#02167f] hover:text-[#b58b00]"
                       >
                         View all notifications
                       </Link>
@@ -462,56 +423,90 @@ export default function AdminLayout({
                 align="right"
               />
 
-              <div className="h-7 w-px bg-slate-200" />
+              <div className="mx-1 h-7 w-px bg-[#02167f]/10" />
 
               {/* User Profile */}
               <Dropdown
                 trigger={
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-slate-50"
+                    className="flex items-center gap-2 rounded-xl border border-transparent p-1.5 transition hover:border-[#02167f]/10 hover:bg-[#02167f]/5"
                     aria-label="Admin profile menu"
                   >
                     <Avatar name="Admin User" size="md" />
                     <div className="hidden text-left lg:block">
-                      <p className="text-xs font-bold text-slate-800">
+                      <p className="text-xs font-bold text-[#02167f]">
                         Admin User
                       </p>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#b58b00]">
                         Administrator
                       </p>
                     </div>
                   </button>
                 }
                 content={
-                  <>
-                    <div className="border-b border-slate-100 px-3 py-3 ">
-                      <p className="font-semibold text-slate-300">Admin User</p>
-                      <p className="text-xs text-slate-500">
+                  <div className="w-64 overflow-hidden rounded-2xl">
+                    {/* Identity header */}
+                    <div className="border-b border-[#02167f]/10 bg-[#02167f]/5 px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <Avatar name="Admin User" size="md" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#02167f]">
+                            Admin User
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            admin@sankaranationals.com
+                          </p>
+                        </div>
+                      </div>
+                      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#ffd014] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#02167f]">
+                        <ShieldCheck size={11} />
                         Super Administrator
-                      </p>
+                      </span>
                     </div>
 
-                    <DropdownItem icon={<User size={16} />}>
-                      Profile
-                    </DropdownItem>
-                    <DropdownItem icon={<Settings size={16} />}>
-                      Settings
-                    </DropdownItem>
-                    <DropdownSeparator />
-                    <DropdownItem icon={<Lock size={16} />}>
-                      Security
-                    </DropdownItem>
-                    <DropdownSeparator />
-                    <DropdownItem icon={<LogOut size={16} />} danger>
-                      Sign Out
-                    </DropdownItem>
-                  </>
+                    {/* Items */}
+                    <div className="p-1">
+                      <DropdownItem
+                        href="/admin/profile"
+                        icon={<User size={16} />}
+                      >
+                        My Profile
+                      </DropdownItem>
+
+                      <DropdownItem
+                        href="/admin/settings"
+                        icon={<Settings size={16} />}
+                      >
+                        Settings
+                      </DropdownItem>
+
+                      <DropdownItem
+                        href="/admin/settings?tab=security"
+                        icon={<Lock size={16} />}
+                      >
+                        Security
+                      </DropdownItem>
+
+                      <DropdownSeparator />
+
+                      <DropdownItem
+                        href="/admin/login"
+                        icon={<LogOut size={16} />}
+                        danger
+                      >
+                        Sign Out
+                      </DropdownItem>
+                    </div>
+                  </div>
                 }
                 align="right"
               />
             </div>
           </div>
+
+          {/* Gold accent rule — brand signature */}
+          <div className="h-[2px] w-full bg-gradient-to-r from-[#ffd014] via-[#ffd014]/40 to-transparent" />
         </header>
 
         {/* Page Content */}

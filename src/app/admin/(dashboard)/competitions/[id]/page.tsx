@@ -1,7 +1,15 @@
 import { Suspense } from "react";
-import CompetitionPageWrapper from "./CompetitionPageWrapper";
+import CompetitionDetailClient from "./CompetitionDetailClient";
 
-export default function CompetitionDetailsPage() {
+interface CompetitionDetailsPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function CompetitionDetailsPage({
+  params,
+}: CompetitionDetailsPageProps) {
+  const { id } = await params;
+
   return (
     <Suspense
       fallback={
@@ -10,7 +18,7 @@ export default function CompetitionDetailsPage() {
         </div>
       }
     >
-      <CompetitionPageWrapper />
+      <CompetitionDetailClient competitionId={id} />
     </Suspense>
   );
 }
