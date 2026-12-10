@@ -19,9 +19,11 @@ export default function DeletePlayerDialog({
 
   if (!player) return null;
 
+  const playerId = player.id;
+
   function handleDelete() {
     setDeleting(true);
-    onConfirm(player.id);
+    onConfirm(playerId);
     setDeleting(false);
   }
 
