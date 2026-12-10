@@ -26,6 +26,7 @@ import {
   Handshake,
   Images,
   ShieldCheck,
+  CircleUser,
 } from "lucide-react";
 import Image from "next/image";
 import Logo from "../../../../public/images/logoBlue.png";
@@ -77,7 +78,10 @@ const adminNavigation = [
   },
   {
     group: "System",
-    items: [{ name: "Settings", href: "/admin/settings", icon: Settings }],
+    items: [
+      { name: "My Profile", href: "/admin/profile", icon: CircleUser },
+      { name: "Settings", href: "/admin/settings", icon: Settings },
+    ],
   },
 ];
 
