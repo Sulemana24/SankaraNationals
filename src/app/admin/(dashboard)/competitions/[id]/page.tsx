@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -18,19 +19,20 @@ import {
   useCompetitions,
   useCompetitionStoreReady,
 } from "@/lib/stores/competition-store";
-import { registeredClubs } from "@/lib/data/clubs";
+import { useClubs, useClubStoreReady } from "@/lib/stores/club-store";
+import type { Club } from "@/lib/types/club";
 
 function statusStyle(status: string) {
   switch (status) {
     case "Ongoing":
     case "Active":
-      return "bg-emerald-50 text-emerald-700";
+      return "bg-success/10 text-success-dark";
     case "Upcoming":
-      return "bg-blue-50 text-blue-700";
+      return "bg-accent/20 text-accent-dark";
     case "Completed":
       return "bg-slate-100 text-slate-600";
     default:
-      return "bg-amber-50 text-amber-700";
+      return "bg-warning/10 text-warning-dark";
   }
 }
 
@@ -49,11 +51,15 @@ export default function CompetitionDetailsPage() {
   const router = useRouter();
 
   const competitions = useCompetitions();
-  const ready = useCompetitionStoreReady();
+  const competitionsReady = useCompetitionStoreReady();
+
+  const clubs = useClubs();
+  const clubsReady = useClubStoreReady();
 
   const competition = competitions.find((item) => item.id === params.id);
 
-  if (!ready) {
+  // Loading guard first — before any early return that would skip hooks
+  if (!competitionsReady || !clubsReady) {
     return (
       <div className="p-8 text-sm text-slate-500">Loading competition...</div>
     );
@@ -70,7 +76,7 @@ export default function CompetitionDetailsPage() {
         </p>
         <Link
           href="/admin/competitions"
-          className="mt-5 inline-flex rounded-xl bg-[#02167f] px-5 py-3 text-sm font-semibold text-white"
+          className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
         >
           Back to Competitions
         </Link>
@@ -83,18 +89,21 @@ export default function CompetitionDetailsPage() {
       (season) => season.id === competition.currentSeasonId,
     ) ?? competition.seasons[0];
 
-  const participatingClubs = registeredClubs.filter((club) =>
+  const participatingClubs = clubs.filter((club) =>
     currentSeason?.participatingClubIds.includes(club.id),
   );
 
+  const competitionId = competition.id;
+  const competitionName = competition.name;
+
   function handleDelete() {
     const confirmed = window.confirm(
-      `Delete "${competition.name}"? This will also remove its seasons from this demo dashboard.`,
+      `Delete "${competitionName}"? This will also remove its seasons from this demo dashboard.`,
     );
 
     if (!confirmed) return;
 
-    const result = deleteCompetition(competition.id);
+    const result = deleteCompetition(competitionId);
 
     if (!result.success) {
       window.alert(result.message);
@@ -109,7 +118,7 @@ export default function CompetitionDetailsPage() {
       <div>
         <Link
           href="/admin/competitions"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#02167f]"
+          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-primary"
         >
           <ArrowLeft size={16} />
           Back to Competitions
@@ -117,8 +126,8 @@ export default function CompetitionDetailsPage() {
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#02167f] text-white">
-              <Trophy size={28} />
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-white">
+              <Trophy size={28} className="text-accent" />
             </div>
 
             <div>
@@ -145,7 +154,7 @@ export default function CompetitionDetailsPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/admin/competitions/${competition.id}/edit`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#02167f] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#03115f]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
             >
               <Edit3 size={16} />
               Edit Competition
@@ -154,7 +163,7 @@ export default function CompetitionDetailsPage() {
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
             >
               <Trash2 size={16} />
               Delete
@@ -167,7 +176,7 @@ export default function CompetitionDetailsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Trophy size={17} />
+            <Trophy size={17} className="text-primary" />
             Competition Type
           </div>
           <p className="mt-3 text-lg font-bold text-slate-900">
@@ -177,7 +186,7 @@ export default function CompetitionDetailsPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <CalendarDays size={17} />
+            <CalendarDays size={17} className="text-primary" />
             Seasons
           </div>
           <p className="mt-3 text-2xl font-bold text-slate-900">
@@ -187,7 +196,7 @@ export default function CompetitionDetailsPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Users size={17} />
+            <Users size={17} className="text-primary" />
             Participating Clubs
           </div>
           <p className="mt-3 text-2xl font-bold text-slate-900">
@@ -197,7 +206,7 @@ export default function CompetitionDetailsPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <MapPin size={17} />
+            <MapPin size={17} className="text-primary" />
             Region
           </div>
           <p className="mt-3 text-lg font-bold text-slate-900">
@@ -314,26 +323,30 @@ export default function CompetitionDetailsPage() {
                 </p>
               </div>
 
-              <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#02167f]">
+              <span className="rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold text-primary">
                 {participatingClubs.length} Clubs
               </span>
             </div>
 
             {participatingClubs.length > 0 ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {participatingClubs.map((club) => (
+                {participatingClubs.map((club: Club) => (
                   <div
                     key={club.id}
                     className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"
                   >
                     {club.crestUrl ? (
-                      <img
-                        src={club.crestUrl}
-                        alt={`${club.name} crest`}
-                        className="h-11 w-11 rounded-lg object-contain"
-                      />
+                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
+                        <Image
+                          src={club.crestUrl}
+                          alt={`${club.name} crest`}
+                          fill
+                          sizes="44px"
+                          className="object-contain"
+                        />
+                      </div>
                     ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#02167f] text-xs font-bold text-white">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
                         {club.shortName}
                       </div>
                     )}
@@ -379,7 +392,7 @@ export default function CompetitionDetailsPage() {
                 <p className="font-semibold text-slate-800">
                   {season.name}
                   {season.id === competition.currentSeasonId && (
-                    <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-[#02167f]">
+                    <span className="ml-2 rounded-full bg-accent/20 px-2 py-1 text-[10px] font-semibold text-primary">
                       Current
                     </span>
                   )}
