@@ -1,15 +1,10 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Building2,
-  BriefcaseBusiness,
-  CalendarDays,
-  MapPin,
-  Shield,
-  Users,
-} from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Building2, MapPin, Shield, Users } from "lucide-react";
 import { PageHero } from "@/components/public/PageHero";
 import { SectionHeading } from "@/components/public/SectionHeading";
+import Logo from "../../../../public/images/logoBlue.png";
+import Stadium from "../../../../public/images/stadium2.jpg";
 
 const management = [
   { role: "Club President", name: "Add President Name" },
@@ -55,13 +50,25 @@ export default function AboutPage() {
             </Link>
           </div>
 
-          <div className="flex aspect-[5/4] items-center justify-center rounded-xl bg-[#02167f] p-8">
+          <div className="relative flex aspect-[5/4] items-center justify-center overflow-hidden rounded-xl bg-primary p-8">
+            {/* Logo */}
+            <div className="relative h-32 w-32 shrink-0">
+              <Image
+                src={Logo}
+                alt="Sankara Nationals FC crest"
+                fill
+                priority
+                sizes="128px"
+                className="object-contain"
+              />
+            </div>
+
+            {/* Text  */}
             <div className="text-center">
-              <Shield className="mx-auto h-20 w-20 text-[#ffd014]" />
-              <p className="mt-6 text-2xl font-black uppercase tracking-wider text-white">
+              <p className="text-2xl font-black uppercase tracking-wider text-white">
                 Sankara Nationals
               </p>
-              <p className="mt-2 text-xs font-bold uppercase tracking-[0.25em] text-[#ffd014]">
+              <p className="mt-2 text-xs font-bold uppercase tracking-[0.25em] text-accent">
                 One Club. One Community.
               </p>
             </div>
@@ -80,11 +87,11 @@ export default function AboutPage() {
 
           <div className="mt-10 max-w-3xl border-l-2 border-[#ffd014] pl-6">
             <div className="relative">
-              <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-[#02167f] ring-4 ring-[#02167f]/10" />
-              <span className="text-xs font-bold uppercase tracking-widest text-[#02167f]">
+              <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-primary ring-4 ring-[#02167f]/10" />
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
                 Our beginnings
               </span>
-              <h3 className="mt-2 text-xl font-bold text-[#02167f]">
+              <h3 className="mt-2 text-xl font-bold text-primary">
                 The beginning of our story
               </h3>
               <p className="mt-3 text-sm leading-7 text-gray-600">
@@ -93,7 +100,7 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="mt-10 border-t border-gray-200 pt-8">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#02167f]">
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">
                 Our progress
               </span>
               <h3 className="mt-2 text-xl font-bold text-[#02167f]">
@@ -123,13 +130,13 @@ export default function AboutPage() {
                 key={person.role}
                 className="rounded-lg border border-[#02167f]/10 p-6"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#02167f]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary">
                   <Users className="h-5 w-5 text-[#ffd014]" />
                 </div>
                 <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[#b58b00]">
                   {person.role}
                 </p>
-                <h3 className="mt-2 font-bold text-[#02167f]">{person.name}</h3>
+                <h3 className="mt-2 font-bold text-primary">{person.name}</h3>
               </div>
             ))}
           </div>
@@ -154,13 +161,22 @@ export default function AboutPage() {
               <div>
                 <p className="font-bold text-white">Home Ground</p>
                 <p className="mt-1 text-sm">
-                  Add official stadium name and location.
+                  Yendi Youth Resource Center, Zang, Yendi, Northern Region,
+                  Ghana
                 </p>
               </div>
             </div>
           </div>
-          <div className="flex aspect-video items-center justify-center rounded-xl border border-white/10 bg-white/5">
-            <Building2 className="h-16 w-16 text-[#ffd014]" />
+          <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10">
+            <Image
+              src={Stadium}
+              alt="Sankara Nationals FC home stadium"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover transition-transform duration-500 hover:scale-105"
+            />
+
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/40 via-transparent to-transparent" />
           </div>
         </div>
       </section>
@@ -172,7 +188,7 @@ export default function AboutPage() {
             <div className="max-w-xl">
               <SectionHeading
                 eyebrow="Join Our Team"
-                title="Careers At Sankara Nationals"
+                title="Careers At Sankara Nationals FC"
                 description="We welcome passionate people who want to contribute to football, club operations, player development and our community."
               />
             </div>

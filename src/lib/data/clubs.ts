@@ -1,0 +1,58 @@
+import type { Club } from "@/lib/types/club";
+
+export const registeredClubs: Club[] = [
+  {
+    id: "CLB-001",
+    name: "Sankara Nationals FC",
+    shortName: "SNK",
+    location: "Yendi",
+    region: "Northern Region",
+    category: "Division One",
+    verificationStatus: "Verified",
+  },
+  {
+    id: "CLB-002",
+    name: "Yendi United FC",
+    shortName: "YUN",
+    location: "Yendi",
+    region: "Northern Region",
+    category: "Division Two",
+    verificationStatus: "Verified",
+  },
+  {
+    id: "CLB-003",
+    name: "Tamale City FC",
+    shortName: "TMC",
+    location: "Tamale",
+    region: "Northern Region",
+    category: "Division One",
+    verificationStatus: "Verified",
+  },
+  {
+    id: "CLB-004",
+    name: "Gushegu Stars FC",
+    shortName: "GUS",
+    location: "Gushegu",
+    region: "Northern Region",
+    category: "Division Two",
+    verificationStatus: "Verified",
+  },
+  {
+    id: "CLB-005",
+    name: "Karaga FC",
+    shortName: "KRG",
+    location: "Karaga",
+    region: "Northern Region",
+    category: "Division Two",
+    verificationStatus: "Verified",
+  },
+  {
+    id: "CLB-006",
+    name: "Bimbilla Rovers FC",
+    shortName: "BMR",
+    location: "Bimbilla",
+    region: "Northern Region",
+    category: "Division Two",
+    verificationStatus: "Verified",
+  },
+];

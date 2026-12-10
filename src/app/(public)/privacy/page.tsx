@@ -52,7 +52,7 @@ export default function PrivacyPage() {
         <div className="container-custom max-w-4xl">
           <p className="mb-10 text-sm leading-7 text-gray-500">
             Last updated: Add publication date. This policy should be reviewed
-            against the club's actual website practices and applicable data
+            against the club&apos;s actual website practices and applicable data
             protection requirements before publication.
           </p>
 

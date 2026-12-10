@@ -90,7 +90,7 @@ export function Navbar() {
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   /* ============================================================
-     SCROLL EFFECT
+    SCROLL EFFECT
   ============================================================ */
 
   useEffect(() => {
@@ -110,17 +110,7 @@ export function Navbar() {
   }, []);
 
   /* ============================================================
-     CLOSE MENUS ON ROUTE CHANGE
-  ============================================================ */
-
-  /*  useEffect(() => {
-    setIsMoreOpen(false);
-    setIsMobileMenuOpen(false);
-  }, [pathname]); */
-
-  /* ============================================================
-     RESPONSIVE MENU RESET
-     Close mobile menu when entering desktop breakpoint.
+    CLOSE MENUS ON ROUTE CHANGE
   ============================================================ */
 
   useEffect(() => {
@@ -156,10 +146,6 @@ export function Navbar() {
       document.body.style.overflow = previousOverflow;
     };
   }, [isMobileMenuOpen]);
-
-  /* ============================================================
-     CLOSE DROPDOWN ON OUTSIDE CLICK / ESCAPE
-  ============================================================ */
 
   useEffect(() => {
     if (!isMoreOpen) return;

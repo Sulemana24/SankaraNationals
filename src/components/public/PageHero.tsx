@@ -15,7 +15,7 @@ export function PageHero({
   breadcrumbs = [],
 }: PageHeroProps) {
   return (
-    <section className="relative overflow-hidden bg-[#02167f]">
+    <section className="relative overflow-hidden bg-primary py-20 md:py-28">
       <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border-[40px] border-white/[0.04]" />
       <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full border-[35px] border-[#ffd014]/[0.06]" />
 

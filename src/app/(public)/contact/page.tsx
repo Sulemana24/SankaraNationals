@@ -1,217 +1,252 @@
-'use client'
+import Link from "next/link";
+import {
+  ArrowRight,
+  Mail,
+  MapPin,
+  Phone,
+  Clock,
+  MessageCircle,
+} from "lucide-react";
+import { PageHero } from "@/components/public/PageHero";
+import { SectionHeading } from "@/components/public/SectionHeading";
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
-import { Textarea } from '@/components/ui/Input'
-import { cn } from '@/lib/utils'
-
-const contactInfo = [
-  { icon: Mail, title: 'Email Us', details: ['info@sankaranationals.com', 'tickets@sankaranationals.com', 'media@sankaranationals.com'] },
-  { icon: Phone, title: 'Call Us', details: ['+44 20 7946 0000 (General)', '+44 20 7946 0001 (Tickets)', '+44 20 7946 0002 (Media)'] },
-  { icon: MapPin, title: 'Visit Us', details: ['Sankara Stadium', 'Champions Way', 'London SW1A 1AA'] },
-]
+const contactDetails = [
+  {
+    icon: Phone,
+    title: "Call us",
+    value: "+233 24 8260 099",
+    href: "tel:+233248260099",
+  },
+  {
+    icon: Mail,
+    title: "Email us",
+    value: "sankarafc2015@gmail.com",
+    href: "mailto:sankarafc2015@gmail.com",
+  },
+  {
+    icon: MapPin,
+    title: "Visit us",
+    value: "Yendi Youth Resource Center, Zang, Yendi, Northern Region, Ghana",
+    href: "#location",
+  },
+];
 
 export default function ContactPage() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {}
-    if (!formData.name.trim()) newErrors.name = 'Name is required'
-    if (!formData.email.trim()) newErrors.email = 'Email is required'
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Invalid email format'
-    if (!formData.subject.trim()) newErrors.subject = 'Subject is required'
-    if (!formData.message.trim()) newErrors.message = 'Message is required'
-    else if (formData.message.length < 20) newErrors.message = 'Message must be at least 20 characters'
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!validateForm()) return
-
-    setIsSubmitting(true)
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    setIsSubmitting(false)
-    setIsSubmitted(true)
-    setFormData({ name: '', email: '', subject: '', message: '' })
-    setTimeout(() => setIsSubmitted(false), 5000)
-  }
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }))
-  }
-
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-gradient-hero">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
-        </div>
-        <div className="relative z-10 container-custom py-20 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]"
-          >
-            Contact Us
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="mt-6 text-lg md:text-xl text-text-secondary max-w-3xl mx-auto leading-relaxed"
-          >
-            Get in touch with Sankara Nationals. We'd love to hear from you.
-          </motion.p>
-        </div>
-      </section>
+    <>
+      <PageHero
+        eyebrow="GET IN TOUCH"
+        title="We'd love to hear from you."
+        description="Have a question, partnership proposal, or need assistance? Get in touch with the Sankara Nationals team."
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
+      />
 
-      {/* Contact Info & Form */}
-      <section className="section">
-        <div className="container-custom">
-          <div className="grid lg:grid-cols-2 gap-12">
-            {/* Contact Info */}
+      <main className="bg-white">
+        <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
+          <div className="grid gap-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
+            {/* Contact information */}
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold mb-8">Get in Touch</h2>
-              <p className="text-text-secondary mb-10 leading-relaxed">
-                Whether you have a question about tickets, want to partner with us, or just want to say hello,
-                we'd love to hear from you. Choose the best way to reach us below.
-              </p>
+              <SectionHeading
+                eyebrow="CONTACT INFORMATION"
+                title="Let's start a conversation."
+                description="Our team is available to assist supporters, players, partners, and everyone interested in the club."
+              />
 
-              <div className="space-y-8">
-                {contactInfo.map((item, index) => (
-                  <motion.div
-                    key={item.title}
-                    initial={{ opacity: 0, x: -30 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <div className="flex gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center flex-shrink-0">
-                        <item.icon className="w-6 h-6 text-secondary" />
+              <div className="mt-10 space-y-7">
+                {contactDetails.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <a
+                      key={item.title}
+                      href={item.href}
+                      className="group flex items-start gap-5"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#02167f]/5 text-[#02167f] transition-colors group-hover:bg-[#ffd014]">
+                        <Icon size={21} />
                       </div>
+
                       <div>
-                        <h3 className="text-lg font-semibold text-text-primary mb-2">{item.title}</h3>
-                        <ul className="space-y-1 text-text-secondary">
-                          {item.details.map((detail) => (
-                            <li key={detail}>{detail}</li>
-                          ))}
-                        </ul>
+                        <h3 className="font-semibold text-[#02167f]">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-gray-500">
+                          {item.value}
+                        </p>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
+                    </a>
+                  );
+                })}
               </div>
 
-              <div className="mt-10 p-6 bg-background-tertiary rounded-xl">
-                <h3 className="font-semibold text-text-primary mb-3">Stadium Visits</h3>
-                <p className="text-text-secondary text-sm">
-                  Sankara Stadium is open for tours on non-match days. Book in advance via
-                  <a href="/tours" className="text-secondary underline hover:text-primary">our tours page</a>.
+              <div className="mt-12 rounded-2xl bg-[#02167f] p-7 text-white sm:p-8">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ffd014] text-[#02167f]">
+                  <MessageCircle size={21} />
+                </div>
+
+                <h3 className="mt-6 text-xl font-bold">
+                  Want to work with us?
+                </h3>
+
+                <p className="mt-3 text-sm leading-7 text-white/70">
+                  We welcome sponsorship opportunities, partnerships, and
+                  collaborations that support the growth of Sankara Nationals.
+                </p>
+
+                <Link
+                  href="/about#management"
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#ffd014] hover:gap-3 transition-all"
+                >
+                  Learn about the club
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
+
+            {/* Contact form */}
+            <div className="rounded-2xl border border-gray-100 p-6 shadow-sm sm:p-9">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#02167f]">
+                SEND US A MESSAGE
+              </span>
+
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+                How can we help?
+              </h2>
+
+              <p className="mt-3 text-sm leading-7 text-gray-500">
+                Complete the form below and our team will get back to you.
+              </p>
+
+              <form className="mt-9 space-y-6">
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="name"
+                      className="mb-2 block text-sm font-semibold text-gray-700"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      id="name"
+                      name="name"
+                      type="text"
+                      placeholder="Your full name"
+                      required
+                      className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#02167f] focus:ring-2 focus:ring-[#02167f]/10"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="email"
+                      className="mb-2 block text-sm font-semibold text-gray-700"
+                    >
+                      Email address
+                    </label>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      required
+                      className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#02167f] focus:ring-2 focus:ring-[#02167f]/10"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="subject"
+                    className="mb-2 block text-sm font-semibold text-gray-700"
+                  >
+                    Subject
+                  </label>
+                  <select
+                    id="subject"
+                    name="subject"
+                    required
+                    defaultValue=""
+                    className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#02167f] focus:ring-2 focus:ring-[#02167f]/10"
+                  >
+                    <option value="" disabled>
+                      Select a subject
+                    </option>
+                    <option value="general">General enquiry</option>
+                    <option value="membership">Membership</option>
+                    <option value="tickets">Tickets</option>
+                    <option value="partnership">
+                      Sponsorship and partnership
+                    </option>
+                    <option value="media">Media enquiry</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="message"
+                    className="mb-2 block text-sm font-semibold text-gray-700"
+                  >
+                    Your message
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    rows={6}
+                    placeholder="Write your message here..."
+                    required
+                    className="w-full resize-none rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#02167f] focus:ring-2 focus:ring-[#02167f]/10"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#02167f] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#ffd014] hover:text-[#02167f] sm:w-auto"
+                >
+                  Send message
+                  <ArrowRight size={17} />
+                </button>
+
+                <p className="text-xs leading-5 text-gray-400">
+                  Your information will only be used to respond to your enquiry.
+                </p>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        {/* Location */}
+        <section id="location" className="border-t border-gray-100 bg-gray-50">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:px-10 lg:py-24">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#02167f]">
+                FIND OUR CLUB
+              </span>
+
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#02167f] sm:text-4xl">
+                Come and see us.
+              </h2>
+
+              <p className="mt-5 max-w-lg text-sm leading-7 text-gray-500">
+                We welcome supporters, visitors, and prospective partners.
+                Contact the club for directions and visiting arrangements.
+              </p>
+            </div>
+
+            <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
+              <div>
+                <MapPin className="mx-auto text-[#02167f]" size={32} />
+                <h3 className="mt-4 font-bold text-gray-900">
+                  Sankara Nationals
+                </h3>
+                <p className="mt-2 text-sm text-gray-500">
+                  Official club location to be added.
                 </p>
               </div>
             </div>
-
-            {/* Contact Form */}
-            <div>
-              <Card variant="elevated" padding="none">
-                <CardHeader className="px-6 py-4 border-b border-border">
-                  <CardTitle className="text-xl">Send Us a Message</CardTitle>
-                </CardHeader>
-                <CardContent className="p-6">
-                  {isSubmitted && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="mb-6 p-4 rounded-lg bg-success/10 border border-success/20 flex items-center gap-3"
-                    >
-                      <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
-                      <div>
-                        <p className="font-medium text-success">Message Sent!</p>
-                        <p className="text-sm text-text-secondary">We'll get back to you within 24 hours.</p>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                    <Input
-                      label="Full Name"
-                      name="name"
-                      placeholder="John Smith"
-                      value={formData.name}
-                      onChange={handleChange}
-                      error={errors.name}
-                      required
-                    />
-                    <Input
-                      label="Email Address"
-                      type="email"
-                      name="email"
-                      placeholder="john@example.com"
-                      value={formData.email}
-                      onChange={handleChange}
-                      error={errors.email}
-                      required
-                    />
-                    <Input
-                      label="Subject"
-                      name="subject"
-                      placeholder="Ticket enquiry / Partnership / General"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      error={errors.subject}
-                      required
-                    />
-                    <Textarea
-                      label="Message"
-                      name="message"
-                      placeholder="Tell us how we can help..."
-                      value={formData.message}
-                      onChange={handleChange}
-                      error={errors.message}
-                      required
-                      rows={5}
-                    />
-                    <Button type="submit" className="w-full" size="lg" isLoading={isSubmitting}>
-                      {isSubmitting ? 'Sending...' : 'Send Message'}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
           </div>
-        </div>
-      </section>
-
-      {/* Map Placeholder */}
-      <section className="section bg-background-secondary">
-        <div className="container-custom">
-          <div className="aspect-video bg-background-tertiary rounded-2xl flex items-center justify-center border border-border">
-            <div className="text-center text-text-muted">
-              <MapPin className="w-12 h-12 mx-auto mb-4 text-text-muted/50" />
-              <p className="text-lg">Google Maps Integration</p>
-              <p className="text-sm">Add your Google Maps API key to display the stadium location</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
+        </section>
+      </main>
+    </>
+  );
 }

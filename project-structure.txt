@@ -1,0 +1,116 @@
+Folder PATH listing for volume New Volume
+Volume serial number is 1CFB-CF1E
+D:\SANKARA-NATIONALS\SRC
+|   middleware.ts
+|   
++---app
+|   |   favicon.ico
+|   |   globals.css
+|   |   
+|   +---(public)
+|   |   |   layout.tsx
+|   |   |   page.tsx
+|   |   |   
+|   |   +---about
+|   |   |       page.tsx
+|   |   |       
+|   |   +---contact
+|   |   |       page.tsx
+|   |   |       
+|   |   +---fixtures
+|   |   |       page.tsx
+|   |   |       
+|   |   +---league-table
+|   |   |       page.tsx
+|   |   |       
+|   |   +---media
+|   |   |       page.tsx
+|   |   |       
+|   |   +---membership
+|   |   |       page.tsx
+|   |   |       
+|   |   +---news
+|   |   |   |   page.tsx
+|   |   |   |   
+|   |   |   \---[slug]
+|   |   |           page.tsx
+|   |   |           
+|   |   +---players
+|   |   |       page.tsx
+|   |   |       
+|   |   +---privacy
+|   |   |       page.tsx
+|   |   |       
+|   |   +---results
+|   |   |       page.tsx
+|   |   |       
+|   |   +---sponsors
+|   |   |       page.tsx
+|   |   |       
+|   |   \---terms
+|   |           page.tsx
+|   |           
+|   \---admin
+|       +---(dashboard)
+|       |   |   layout.tsx
+|       |   |   
+|       |   +---dashboard
+|       |   |       page.tsx
+|       |   |       
+|       |   +---fixtures
+|       |   +---players
+|       |   \---settings
+|       +---forgot-password
+|       |       page.tsx
+|       |       
+|       \---login
+|               layout.tsx
+|               page.tsx
+|               
++---components
+|   +---admin
+|   +---forms
+|   +---home
+|   |       data.ts
+|   |       FixturesSection.tsx
+|   |       HeroSection.tsx
+|   |       IdentitySection.tsx
+|   |       index.ts
+|   |       LatestResultSection.tsx
+|   |       MatchdayStrip.tsx
+|   |       NewsletterSection.tsx
+|   |       NewsSection.tsx
+|   |       PlayersSection.tsx
+|   |       PrimaryLink.tsx
+|   |       SponsorsSection.tsx
+|   |       StandingsSection.tsx
+|   |       
+|   +---public
+|   |       Footer.tsx
+|   |       Navbar.tsx
+|   |       PageHero.tsx
+|   |       SectionHeading.tsx
+|   |       
+|   \---ui
+|           Avatar.tsx
+|           Badge.tsx
+|           Button.tsx
+|           Card.tsx
+|           Dropdown.tsx
+|           Input.tsx
+|           
++---hooks
++---lib
+|   |   theme.ts
+|   |   utils.ts
+|   |   
+|   +---hooks
+|   +---supabase
+|   |       client.ts
+|   |       server.ts
+|   |       types.ts
+|   |       
+|   +---types
+|   +---utils
+|   \---validations
+\---styles

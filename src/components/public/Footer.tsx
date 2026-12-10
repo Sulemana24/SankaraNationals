@@ -36,7 +36,6 @@ const footerLinks = {
   legal: [
     { name: "Privacy Policy", href: "/privacy" },
     { name: "Terms of Use", href: "/terms" },
-    { name: "Cookie Policy", href: "/cookies" },
   ],
 };
 
@@ -292,7 +291,7 @@ export async function Footer() {
 
           <Link
             href="#top"
-            className="group flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-white/60 transition-colors hover:text-[#ffd014]"
+            className="group flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-white/60 transition-colors hover:text-[#ffd014] mb-4 lg:mb-0"
           >
             Back to Top
             <ArrowUpRight
