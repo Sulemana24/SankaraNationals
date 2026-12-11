@@ -47,8 +47,12 @@ export async function middleware(request: NextRequest) {
 
   const isAdminRoute = request.nextUrl.pathname.startsWith('/admin')
   const isLoginRoute = request.nextUrl.pathname === '/admin/login'
+  const isAuthExemptRoute =
+    request.nextUrl.pathname === '/admin/login' ||
+    request.nextUrl.pathname === '/admin/forgot-password' ||
+    request.nextUrl.pathname === '/admin/reset-password'
 
-  if (isAdminRoute && !isLoginRoute && !user) {
+  if (isAdminRoute && !isAuthExemptRoute && !user) {
     // Redirect unauthenticated users to login page
     const url = request.nextUrl.clone()
     url.pathname = '/admin/login'

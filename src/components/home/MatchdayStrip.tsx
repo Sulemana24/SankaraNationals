@@ -13,9 +13,23 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatDate, formatTime } from "@/lib/utils";
-import { nextMatch } from "./data";
 
-export function MatchdayStrip() {
+interface NextMatch {
+  id: string;
+  homeTeam: { name: string; shortName: string; crestUrl: string | null; primaryColor: string };
+  awayTeam: { name: string; shortName: string; crestUrl: string | null; primaryColor: string };
+  competition: { name: string; shortName: string };
+  matchDate: string;
+  kickoffTime: string;
+  venue: string;
+  status: string;
+}
+
+interface MatchdayStripProps {
+  nextMatch: NextMatch | null;
+}
+
+export function MatchdayStrip({ nextMatch }: MatchdayStripProps) {
   const [countdown, setCountdown] = useState({
     days: 0,
     hours: 0,
@@ -24,6 +38,8 @@ export function MatchdayStrip() {
   });
 
   useEffect(() => {
+    if (!nextMatch) return;
+
     const targetDate = new Date(
       `${nextMatch.matchDate}T${nextMatch.kickoffTime}:00`,
     );
@@ -43,7 +59,11 @@ export function MatchdayStrip() {
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [nextMatch]);
+
+  if (!nextMatch) {
+    return null;
+  }
 
   return (
     <section className="relative overflow-hidden bg-secondary">

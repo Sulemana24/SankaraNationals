@@ -5,9 +5,26 @@ import { motion } from "framer-motion";
 import { ArrowRight, Calendar, Newspaper } from "lucide-react";
 import { PrimaryLink } from "./PrimaryLink";
 import { formatDate } from "@/lib/utils";
-import { latestNews } from "./data";
 
-export function NewsSection() {
+interface NewsArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string;
+  featuredImageUrl: string | null;
+  status: string;
+  publishedAt: string;
+  category: { name: string; slug: string; color: string };
+  isFeatured: boolean;
+}
+
+interface NewsSectionProps {
+  featuredNews: NewsArticle[];
+  latestNews: NewsArticle[];
+}
+
+export function NewsSection({ featuredNews, latestNews }: NewsSectionProps) {
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="container-custom">

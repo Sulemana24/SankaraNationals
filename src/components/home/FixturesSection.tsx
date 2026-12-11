@@ -1,12 +1,27 @@
 "use client";
+
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronRight, MapPin } from "lucide-react";
 
 import { formatTime } from "@/lib/utils";
-import { upcomingFixtures } from "./data";
 
-export function FixturesSection() {
+interface Fixture {
+  id: string;
+  homeTeam: { name: string; shortName: string; primaryColor: string };
+  awayTeam: { name: string; shortName: string; primaryColor: string };
+  competition: { name: string; shortName: string };
+  matchDate: string;
+  kickoffTime: string;
+  venue: string;
+  status: string;
+}
+
+interface FixturesSectionProps {
+  fixtures: Fixture[];
+}
+
+export function FixturesSection({ fixtures }: FixturesSectionProps) {
   return (
     <section className="bg-white py-16 md:py-24">
       <div className="container-custom">
@@ -33,7 +48,7 @@ export function FixturesSection() {
 
         {/* Fixture list */}
         <div className="space-y-3">
-          {upcomingFixtures.slice(0, 3).map((fixture, i) => (
+          {fixtures.slice(0, 3).map((fixture, i) => (
             <motion.div
               key={fixture.id}
               initial={{ opacity: 0, y: 15 }}

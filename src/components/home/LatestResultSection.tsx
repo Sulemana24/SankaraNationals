@@ -4,9 +4,28 @@ import { motion } from "framer-motion";
 import { ArrowRight, Shield } from "lucide-react";
 import { PrimaryLink } from "./PrimaryLink";
 import { formatScore } from "@/lib/utils";
-import { lastMatch } from "./data";
 
-export function LatestResultSection() {
+interface LastMatch {
+  id: string;
+  homeTeam: { name: string; shortName: string; primaryColor: string };
+  awayTeam: { name: string; shortName: string; primaryColor: string };
+  competition: { name: string; shortName: string };
+  matchDate: string;
+  kickoffTime: string;
+  homeScore: number | null;
+  awayScore: number | null;
+  status: string;
+}
+
+interface LatestResultSectionProps {
+  lastMatch: LastMatch | null;
+}
+
+export function LatestResultSection({ lastMatch }: LatestResultSectionProps) {
+  if (!lastMatch) {
+    return null;
+  }
+
   return (
     <section className="bg-white py-16 md:py-24">
       <div className="container-custom">

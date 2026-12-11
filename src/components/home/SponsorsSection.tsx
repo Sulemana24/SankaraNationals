@@ -3,9 +3,21 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { PrimaryLink } from "./PrimaryLink";
-import { sponsors } from "./data";
 
-export function SponsorsSection() {
+interface Sponsor {
+  id: string;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  category: string;
+  tier: string;
+}
+
+interface SponsorsSectionProps {
+  sponsors: Sponsor[];
+}
+
+export function SponsorsSection({ sponsors }: SponsorsSectionProps) {
   return (
     <section className="bg-white py-16 md:py-24">
       <div className="container-custom">
@@ -26,16 +38,16 @@ export function SponsorsSection() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
           {sponsors.map((s, i) => (
             <motion.div
-              key={s.name}
+              key={s.id}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.35, delay: i * 0.05 }}
               className="group flex h-20 items-center justify-center rounded-lg border border-[#02167f]/10 bg-white p-4 transition-all duration-300 hover:border-[#ffd014] hover:bg-[#02167f]/[0.02] sm:h-24"
             >
-              {s.logoUrl ? (
+              {s.logo_url ? (
                 <img
-                  src={s.logoUrl}
+                  src={s.logo_url}
                   alt={s.name}
                   className="max-h-10 max-w-[85%] object-contain grayscale opacity-60 transition-all duration-300 group-hover:grayscale-0 group-hover:opacity-100"
                 />

@@ -6,125 +6,26 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
-import stadiumImg from "../../../public/images/stadium2.jpg";
-import Action1 from "../../../public/images/action1.jpg";
-import Action2 from "../../../public/images/action2.jpg";
-import Action3 from "../../../public/images/action3.jpg";
-import Action4 from "../../../public/images/action4.jpg";
-import Action5 from "../../../public/images/action5.jpg";
-import firstTeam from "../../../public/images/firstTeam.jpg";
-import secondteam from "../../../public/images/secondteam.jpg";
+interface HeroSlide {
+  category: string;
+  label: string;
+  title: string;
+  highlight: string;
+  description: string;
+  image: string;
+  primaryText: string;
+  primaryLink: string;
+  secondaryText: string;
+  secondaryLink: string;
+}
 
-const slides = [
-  {
-    category: "THE CLUB",
-    label: "OUR IDENTITY",
-    title: "MORE THAN",
-    highlight: "A CLUB.",
-    description:
-      "United by passion. Driven by purpose. Discover the spirit, ambition and people behind Sankara Nationals FC.",
-    image: secondteam,
-    primaryText: "Explore the Club",
-    primaryLink: "/about",
-    secondaryText: "Meet the Team",
-    secondaryLink: "/players",
-  },
-  {
-    category: "FIRST TEAM",
-    label: "OUR JOURNEY",
-    title: "BUILT ON",
-    highlight: "PASSION.",
-    description:
-      "Every match tells a story. Every player carries our colours. Together, we represent the pride and ambition of Sankara Nationals.",
-    image: firstTeam,
-    primaryText: "Meet Our Players",
-    primaryLink: "/players",
-    secondaryText: "Club History",
-    secondaryLink: "/about",
-  },
-  {
-    category: "MATCHDAY",
-    label: "THE ACTION",
-    title: "THIS IS",
-    highlight: "OUR GAME.",
-    description:
-      "The excitement. The competition. The unforgettable moments. Experience the beautiful game with Sankara Nationals.",
-    image: Action1,
-    primaryText: "View Fixtures",
-    primaryLink: "/fixtures",
-    secondaryText: "Latest Results",
-    secondaryLink: "/results",
-  },
-  {
-    category: "OUR AMBITION",
-    label: "THE VISION",
-    title: "DREAM",
-    highlight: "BIG.",
-    description:
-      "We are building something special. A team driven by ambition, united by purpose and determined to make its mark.",
-    image: stadiumImg,
-    primaryText: "Discover Our Vision",
-    primaryLink: "/about",
-    secondaryText: "Explore the Club",
-    secondaryLink: "/about",
-  },
-  {
-    category: "THE SQUAD",
-    label: "ONE FAMILY",
-    title: "UNITED",
-    highlight: "AS ONE.",
-    description:
-      "Different talents. One badge. One ambition. Meet the players who proudly represent Sankara Nationals FC.",
-    image: Action2,
-    primaryText: "Meet the Squad",
-    primaryLink: "/players",
-    secondaryText: "Our Coaches",
-    secondaryLink: "/staff",
-  },
-  {
-    category: "FOOTBALL CULTURE",
-    label: "OUR PASSION",
-    title: "PLAY WITH",
-    highlight: "PRIDE.",
-    description:
-      "Every challenge is an opportunity. Every moment is a chance to show what our colours stand for.",
-    image: Action3,
-    primaryText: "Our Story",
-    primaryLink: "/about",
-    secondaryText: "View Gallery",
-    secondaryLink: "/gallery",
-  },
-  {
-    category: "THE JOURNEY",
-    label: "BEHIND THE BADGE",
-    title: "EVERY GAME",
-    highlight: "MATTERS.",
-    description:
-      "From preparation to the final whistle, our journey is defined by commitment, discipline and teamwork.",
-    image: Action4,
-    primaryText: "Latest News",
-    primaryLink: "/news",
-    secondaryText: "Upcoming Matches",
-    secondaryLink: "/fixtures",
-  },
-  {
-    category: "THE SUPPORTERS",
-    label: "OUR COMMUNITY",
-    title: "ONE CLUB.",
-    highlight: "ONE DREAM.",
-    description:
-      "The badge brings us together. The passion keeps us moving. Be part of the Sankara Nationals family.",
-    image: Action5,
-    primaryText: "Join Our Community",
-    primaryLink: "/contact",
-    secondaryText: "Discover the Club",
-    secondaryLink: "/about",
-  },
-];
+interface HeroSectionProps {
+  slides: HeroSlide[];
+}
 
 const AUTOPLAY_DELAY = 7000;
 
-export function HeroSection() {
+export function HeroSection({ slides }: HeroSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const activeSlide = slides[activeIndex];
@@ -143,7 +44,7 @@ export function HeroSection() {
     }, AUTOPLAY_DELAY);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [slides.length]);
 
   return (
     <section
@@ -167,6 +68,7 @@ export function HeroSection() {
             priority
             sizes="100vw"
             placeholder="blur"
+            blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP..."
             className="object-cover object-center"
           />
         </motion.div>

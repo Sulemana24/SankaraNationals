@@ -1,10 +1,31 @@
 import { ArrowRight, Shield } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { leagueStandings } from "./data";
 import Link from "next/link";
 
-export function StandingsSection() {
+interface Standing {
+  position: number;
+  team: {
+    name: string;
+    shortName: string;
+    primaryColor: string;
+  };
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  gf: number;
+  ga: number;
+  gd: number;
+  points: number;
+  form: string;
+}
+
+interface StandingsSectionProps {
+  standings: Standing[];
+}
+
+export function StandingsSection({ standings }: StandingsSectionProps) {
   return (
     <section className="bg-white py-16 md:py-24">
       <div className="container-custom">
@@ -56,7 +77,7 @@ export function StandingsSection() {
             </thead>
 
             <tbody>
-              {leagueStandings.map((s) => {
+              {standings.map((s) => {
                 const isSNK = s.team.shortName === "SNK";
 
                 return (

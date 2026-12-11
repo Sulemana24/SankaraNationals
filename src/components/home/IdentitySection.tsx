@@ -2,9 +2,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import Logo from "../../../public/images/logoBlue.png";
+interface Club {
+  name: string;
+  short_name: string;
+  crest_url: string | null;
+  founded_year: number | null;
+}
 
-export function IdentitySection() {
+interface ClubSettings {
+  club_tagline: string | null;
+  primary_color: string;
+  secondary_color: string;
+  accent_color: string;
+  hero_headline: string | null;
+  hero_subtext: string | null;
+}
+
+interface IdentitySectionProps {
+  club: Club | null;
+  settings: ClubSettings | null;
+}
+
+export function IdentitySection({ club, settings }: IdentitySectionProps) {
   return (
     <section className="py-16 md:py-20 bg-primary relative overflow-hidden">
       <div className="relative container-custom">
@@ -13,14 +32,22 @@ export function IdentitySection() {
           <div className="relative">
             <div className="relative aspect-square overflow-hidden rounded-lg  flex items-center justify-center">
               <div className="relative w-2/3 h-2/3">
-                <Image
-                  src={Logo}
-                  alt="Sankara Nationals FC crest"
-                  fill
-                  sizes="(max-width: 1024px) 60vw, 30vw"
-                  className="object-contain"
-                  priority
-                />
+                {club?.crest_url ? (
+                  <Image
+                    src={club.crest_url}
+                    alt={`${club.name} crest`}
+                    fill
+                    sizes="(max-width: 1024px) 60vw, 30vw"
+                    className="object-contain"
+                    priority
+                  />
+                ) : (
+                  <div className="flex items-center justify-center w-full h-full">
+                    <span className="text-8xl font-black text-white/20">
+                      {club?.short_name || "SNK"}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -32,20 +59,18 @@ export function IdentitySection() {
             </span>
 
             <h2 className="mt-2 text-3xl md:text-4xl font-black tracking-tight text-white uppercase leading-tight">
-              More Than
-              <br />A Football Club
+              {settings?.hero_headline || "More Than"}
+              <br />{settings?.hero_subtext || "A Football Club"}
             </h2>
 
             <p className="mt-6 text-white/70 leading-relaxed">
-              Founded in 2015, Sankara Nationals represents the spirit of modern
-              football — ambitious, community-focused, and committed to
-              excellence on and off the pitch.
+              {settings?.club_tagline || "United by passion. Driven by excellence."}
             </p>
 
             <p className="mt-4 text-white/70 leading-relaxed">
-              Our colours — midnight navy, crimson red, and gold — symbolise the
-              night sky where dreams are born, the passion that drives us
-              forward, and the glory we strive to achieve.
+              Founded in {club?.founded_year || 2015}, {club?.name || "Sankara Nationals"} represents the spirit of modern
+              football — ambitious, community-focused, and committed to
+              excellence on and off the pitch.
             </p>
 
             {/* BUTTONS */}

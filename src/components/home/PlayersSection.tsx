@@ -4,9 +4,25 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Users } from "lucide-react";
 import { PrimaryLink } from "./PrimaryLink";
-import { featuredPlayers } from "./data";
 
-export function PlayersSection() {
+interface Player {
+  id: string;
+  squadNumber: number;
+  firstName: string;
+  lastName: string;
+  position: "GK" | "DEF" | "MID" | "FWD";
+  nationality: string;
+  photoUrl: string | null;
+  appearances: number;
+  goals: number;
+  assists: number;
+}
+
+interface PlayersSectionProps {
+  players: Player[];
+}
+
+export function PlayersSection({ players }: PlayersSectionProps) {
   return (
     <section className="bg-primary py-16 md:py-24">
       <div className="container-custom">
@@ -29,7 +45,7 @@ export function PlayersSection() {
 
         {/* Player cards */}
         <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
-          {featuredPlayers.map((player, i) => (
+          {players.map((player, i) => (
             <motion.div
               key={player.id}
               initial={{ opacity: 0, y: 20 }}
