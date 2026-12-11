@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import type { User as SupabaseUser, Session } from "@supabase/supabase-js";
 import {
   LayoutDashboard,
   Users,
@@ -37,6 +39,9 @@ import {
   DropdownItem,
   DropdownSeparator,
 } from "@/components/ui/Dropdown";
+
+// Create one browser client for this layout.
+const supabase = createClient();
 
 const adminNavigation = [
   {
@@ -85,36 +90,21 @@ const adminNavigation = [
   },
 ];
 
-const initialNotifications = [
-  {
-    id: 1,
-    title: "New membership application",
-    message: "John Smith applied for Adult Membership",
-    time: "2 min ago",
-    unread: true,
-  },
-  {
-    id: 2,
-    title: "Match result recorded",
-    message: "SNK 4-0 LCY has been confirmed",
-    time: "15 min ago",
-    unread: true,
-  },
-  {
-    id: 3,
-    title: "Player injury update",
-    message: "William Saliba listed as doubtful",
-    time: "1 hour ago",
-    unread: false,
-  },
-];
+type AdminProfile = {
+  full_name: string | null;
+  email: string;
+  role: string;
+  avatar_url: string | null;
+};
 
 function SidebarContent({
   pathname,
   closeMobile,
+  onSignOut,
 }: {
   pathname: string;
   closeMobile?: () => void;
+  onSignOut: () => void;
 }) {
   return (
     <div className="flex h-full flex-col bg-white">
@@ -125,7 +115,7 @@ function SidebarContent({
           className="flex items-center gap-3"
           onClick={closeMobile}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary overflow-hidden">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-primary">
             <Image
               src={Logo}
               alt="Sankara Nationals FC"
@@ -136,7 +126,7 @@ function SidebarContent({
           </div>
 
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-primary-600 text-[14px]">
+            <p className="text-lg text-[14px] font-extrabold tracking-tight text-primary-600">
               Sankara Nationals FC
             </p>
             <p className="-mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -221,9 +211,7 @@ function SidebarContent({
 
         <button
           type="button"
-          onClick={() => {
-            window.location.href = "/admin/login";
-          }}
+          onClick={onSignOut}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
         >
           <LogOut size={19} />
@@ -240,10 +228,122 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
+  const [userLoading, setUserLoading] = useState(true);
+
+  // Notifications will be connected to real database records later.
+  const notifications: {
+    id: string;
+    title: string;
+    message: string;
+    time: string;
+    unread: boolean;
+  }[] = [];
 
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  // Fetch the authenticated user's profile.
+  useEffect(() => {
+    let mounted = true;
+
+    const loadProfile = async (user: SupabaseUser) => {
+      if (!user) return;
+
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name, email, role, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!mounted) return;
+
+      if (profileError) {
+        console.error("Error fetching admin profile:", profileError);
+      }
+
+      setProfile(profileData ?? null);
+      setUserLoading(false);
+    };
+
+    const loadUser = async () => {
+      const { data, error } = await supabase.auth.getUser();
+
+      if (!mounted) return;
+
+      if (error || !data.user) {
+        setAuthUser(null);
+        setProfile(null);
+        setUserLoading(false);
+        router.replace("/admin/login");
+        return;
+      }
+
+      setAuthUser(data.user);
+      await loadProfile(data.user);
+    };
+
+    void loadUser();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (event: string, session: Session | null) => {
+        if (event === "SIGNED_OUT") {
+          setAuthUser(null);
+          setProfile(null);
+          router.replace("/admin/login");
+        }
+
+        if (event === "SIGNED_IN" && session?.user) {
+          setAuthUser(session.user);
+          void loadProfile(session.user);
+        }
+      },
+    );
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  // Display real account information.
+  const displayName =
+    profile?.full_name?.trim() ||
+    authUser?.user_metadata?.full_name ||
+    authUser?.email?.split("@")[0] ||
+    "Admin";
+
+  const displayEmail = profile?.email || authUser?.email || "";
+
+  const roleLabels: Record<string, string> = {
+    super_admin: "Super Administrator",
+    club_admin: "Club Administrator",
+    media_manager: "Media Manager",
+    team_manager: "Team Manager",
+    membership_officer: "Membership Officer",
+  };
+
+  const displayRole = profile?.role
+    ? roleLabels[profile.role] || profile.role.replace(/_/g, " ")
+    : "Staff Account";
+
+  // Real Supabase sign-out.
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Sign out failed:", error);
+      return;
+    }
+
+    router.replace("/admin/login");
+    router.refresh();
+  };
 
   const activePage =
     adminNavigation
@@ -259,7 +359,7 @@ export default function AdminLayout({
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[#02167f]/10 bg-white md:block">
-        <SidebarContent pathname={pathname} />
+        <SidebarContent pathname={pathname} onSignOut={handleSignOut} />
       </aside>
 
       {/* Mobile Sidebar Overlay */}
@@ -286,6 +386,7 @@ export default function AdminLayout({
               <SidebarContent
                 pathname={pathname}
                 closeMobile={() => setIsMobileSidebarOpen(false)}
+                onSignOut={handleSignOut}
               />
             </motion.aside>
           </>
@@ -294,7 +395,7 @@ export default function AdminLayout({
 
       {/* Main Content */}
       <div className="min-h-screen min-w-0 md:pl-64">
-        {/* ==================== TOP BAR ==================== */}
+        {/* Top Bar */}
         <header className="sticky top-0 z-30 border-b border-[#02167f]/10 bg-white shadow-[0_1px_0_0_rgba(2,22,127,0.04)]">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             {/* Left: menu + page identity */}
@@ -313,15 +414,19 @@ export default function AdminLayout({
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#b58b00]">
                   Administration
                 </p>
+
                 <div className="mt-0.5 flex items-baseline gap-2">
                   <p className="truncate text-base font-bold tracking-tight text-[#02167f] sm:text-lg">
                     {activePage}
                   </p>
+
                   <span className="hidden h-3 w-px bg-[#02167f]/20 sm:block" />
+
                   <p className="hidden truncate text-[11px] font-medium text-slate-400 sm:block">
                     Sankara Nationals FC
                   </p>
                 </div>
+
                 <span className="mt-1 block h-[2px] w-8 rounded-full bg-[#ffd014] sm:hidden" />
               </div>
             </div>
@@ -347,80 +452,47 @@ export default function AdminLayout({
                 }
                 content={
                   <>
-                    <div className="flex items-center justify-between border-b border-[#02167f]/10 p-3">
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#b58b00]">
-                          Inbox
-                        </p>
-                        <h3 className="font-bold text-[#02167f]">
-                          Notifications
-                        </h3>
-                      </div>
-
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setNotifications((items) =>
-                              items.map((item) => ({
-                                ...item,
-                                unread: false,
-                              })),
-                            )
-                          }
-                          className="text-xs font-bold text-[#02167f] hover:text-[#b58b00] hover:underline"
-                        >
-                          Mark all read
-                        </button>
-                      )}
+                    <div className="border-b border-[#02167f]/10 p-3">
+                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#b58b00]">
+                        Inbox
+                      </p>
+                      <h3 className="font-bold text-[#02167f]">
+                        Notifications
+                      </h3>
                     </div>
 
                     <div className="max-h-80 overflow-y-auto">
-                      {notifications.map((notification) => (
-                        <button
-                          type="button"
-                          key={notification.id}
-                          onClick={() =>
-                            setNotifications((items) =>
-                              items.map((item) =>
-                                item.id === notification.id
-                                  ? { ...item, unread: false }
-                                  : item,
-                              ),
-                            )
-                          }
-                          className="flex w-full gap-3 border-b border-[#02167f]/5 p-3 text-left transition hover:bg-[#02167f]/5"
-                        >
-                          <span
-                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              notification.unread
-                                ? "bg-[#ffd014]"
-                                : "bg-slate-200"
-                            }`}
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-8 text-center">
+                          <Bell
+                            className="mx-auto mb-2 text-slate-300"
+                            size={25}
                           />
-
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-slate-800">
+                          <p className="text-sm font-semibold text-slate-600">
+                            No notifications yet
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            New club updates will appear here.
+                          </p>
+                        </div>
+                      ) : (
+                        notifications.map((notification) => (
+                          <div
+                            key={notification.id}
+                            className="border-b border-[#02167f]/5 p-3"
+                          >
+                            <p className="text-sm font-semibold text-slate-800">
                               {notification.title}
-                            </span>
-                            <span className="mt-0.5 block text-xs text-slate-500">
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate-500">
                               {notification.message}
-                            </span>
-                            <span className="mt-1 block text-[10px] uppercase tracking-wider text-slate-400">
+                            </p>
+                            <p className="mt-1 text-[10px] text-slate-400">
                               {notification.time}
-                            </span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="border-t border-[#02167f]/10 p-3">
-                      <Link
-                        href="/admin/notifications"
-                        className="block text-center text-xs font-bold uppercase tracking-wider text-[#02167f] hover:text-[#b58b00]"
-                      >
-                        View all notifications
-                      </Link>
+                            </p>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </>
                 }
@@ -437,13 +509,14 @@ export default function AdminLayout({
                     className="flex items-center gap-2 rounded-xl border border-transparent p-1.5 transition hover:border-[#02167f]/10 hover:bg-[#02167f]/5"
                     aria-label="Admin profile menu"
                   >
-                    <Avatar name="Admin User" size="md" />
+                    <Avatar name={displayName} size="md" />
+
                     <div className="hidden text-left lg:block">
                       <p className="text-xs font-bold text-[#02167f]">
-                        Admin User
+                        {userLoading ? "Loading..." : displayName}
                       </p>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#b58b00]">
-                        Administrator
+                        {userLoading ? "Please wait" : displayRole}
                       </p>
                     </div>
                   </button>
@@ -453,19 +526,22 @@ export default function AdminLayout({
                     {/* Identity header */}
                     <div className="border-b border-[#02167f]/10 bg-[#02167f]/5 px-4 py-4">
                       <div className="flex items-center gap-3">
-                        <Avatar name="Admin User" size="md" />
+                        <Avatar name={displayName} size="md" />
+
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[#02167f]">
-                            Admin User
+                            {userLoading ? "Loading..." : displayName}
                           </p>
+
                           <p className="truncate text-xs text-slate-500">
-                            admin@sankaranationals.com
+                            {displayEmail}
                           </p>
                         </div>
                       </div>
+
                       <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#ffd014] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#02167f]">
                         <ShieldCheck size={11} />
-                        Super Administrator
+                        {displayRole}
                       </span>
                     </div>
 
@@ -494,13 +570,14 @@ export default function AdminLayout({
 
                       <DropdownSeparator />
 
-                      <DropdownItem
-                        href="/admin/login"
-                        icon={<LogOut size={16} />}
-                        danger
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
                       >
+                        <LogOut size={16} />
                         Sign Out
-                      </DropdownItem>
+                      </button>
                     </div>
                   </div>
                 }
@@ -509,7 +586,7 @@ export default function AdminLayout({
             </div>
           </div>
 
-          {/* Gold accent rule — brand signature */}
+          {/* Gold accent rule */}
           <div className="h-[2px] w-full bg-gradient-to-r from-[#ffd014] via-[#ffd014]/40 to-transparent" />
         </header>
 

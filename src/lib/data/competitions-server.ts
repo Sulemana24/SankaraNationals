@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Competition, Season, LeagueStanding, Team } from "@/lib/supabase/types";
+import type {
+  Competition,
+  Season,
+  LeagueStanding,
+  Team,
+} from "@/lib/supabase/types";
 
 export async function getCompetitions(): Promise<Competition[]> {
   const supabase = await createClient();
@@ -10,10 +15,10 @@ export async function getCompetitions(): Promise<Competition[]> {
     .eq("is_active", true)
     .order("name", { ascending: true });
 
-  if (error) {
+  /* if (error) {
     console.error("Error fetching competitions:", error);
     return [];
-  }
+  } */
 
   return data || [];
 }
@@ -55,31 +60,33 @@ export async function getCurrentSeason(): Promise<Season | null> {
 
 export async function getLeagueStandings(
   competitionId: string,
-  seasonId: string
+  seasonId: string,
 ): Promise<(LeagueStanding & { team: Team })[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("league_standings")
-    .select(`
+    .select(
+      `
       *,
       team:teams(*)
-    `)
+    `,
+    )
     .eq("competition_id", competitionId)
     .eq("season_id", seasonId)
     .order("position", { ascending: true });
 
-  if (error) {
+  /* if (error) {
     console.error("Error fetching league standings:", error);
     return [];
-  }
+  } */
 
   return data || [];
 }
 
 export async function getLeagueStandingsForTeam(
   teamId: string,
-  seasonId: string
+  seasonId: string,
 ): Promise<LeagueStanding | null> {
   const supabase = await createClient();
 

@@ -25,17 +25,19 @@ export async function getNewsArticles(
     isFeatured?: boolean;
     limit?: number;
     offset?: number;
-  } = {}
+  } = {},
 ): Promise<NewsArticle[]> {
   const supabase = await createClient();
 
   let query = supabase
     .from("news_articles")
-    .select(`
+    .select(
+      `
       *,
       category:news_categories(*),
       author:profiles(*)
-    `)
+    `,
+    )
     .order("published_at", { ascending: false });
 
   if (options.status) {
@@ -51,15 +53,18 @@ export async function getNewsArticles(
     query = query.limit(options.limit);
   }
   if (options.offset) {
-    query = query.range(options.offset, options.offset + (options.limit || 10) - 1);
+    query = query.range(
+      options.offset,
+      options.offset + (options.limit || 10) - 1,
+    );
   }
 
   const { data, error } = await query;
 
-  if (error) {
+  /*  if (error) {
     console.error("Error fetching news articles:", error);
     return [];
-  }
+  } */
 
   return data || [];
 }
@@ -69,7 +74,7 @@ export async function getPublishedNews(
     categoryId?: string;
     isFeatured?: boolean;
     limit?: number;
-  } = {}
+  } = {},
 ): Promise<NewsArticle[]> {
   return getNewsArticles({ status: "published", ...options });
 }
@@ -87,11 +92,13 @@ export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
 
   const { data, error } = await supabase
     .from("news_articles")
-    .select(`
+    .select(
+      `
       *,
       category:news_categories(*),
       author:profiles(*)
-    `)
+    `,
+    )
     .eq("slug", slug)
     .eq("status", "published")
     .single();
@@ -117,11 +124,13 @@ export async function getNewsById(id: string): Promise<NewsArticle | null> {
 
   const { data, error } = await supabase
     .from("news_articles")
-    .select(`
+    .select(
+      `
       *,
       category:news_categories(*),
       author:profiles(*)
-    `)
+    `,
+    )
     .eq("id", id)
     .single();
 

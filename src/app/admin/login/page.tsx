@@ -16,6 +16,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { CopyrightYear } from "./CopyrightYear";
+import { createClient } from "@/lib/supabase/client";
 import Logo from "../../../../public/images/logoBlue.png";
 
 export default function LoginPage() {
@@ -32,12 +33,23 @@ export default function LoginPage() {
     setError("");
     setIsLoading(true);
 
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (email === "admin@sankaranationals.com" && password === "admin123") {
+      if (error) {
+        setError("Invalid email or password. Please try again.");
+        setIsLoading(false);
+        return;
+      }
+
       router.push("/admin/dashboard");
-    } else {
-      setError("Invalid email or password. Please try again.");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
       setIsLoading(false);
     }
   };
@@ -210,32 +222,6 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-
-            {/* Demo Credentials */}
-            <div className="mt-7 rounded-xl border border-dashed border-primary/20 bg-slate-50 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Shield className="h-4 w-4 text-primary" />
-                <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                  Demo credentials
-                </p>
-              </div>
-
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500">Email</span>
-                  <span className="font-mono text-xs font-medium text-slate-700">
-                    admin@sankaranationals.com
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Password</span>
-                  <span className="font-mono text-xs font-medium text-slate-700">
-                    admin123
-                  </span>
-                </div>
-              </div>
-            </div>
 
             {/* Back to Website */}
             <div className="mt-7 text-center">

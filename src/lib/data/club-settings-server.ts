@@ -10,18 +10,18 @@ export async function getClubSettings(): Promise<ClubSettings | null> {
     .limit(1)
     .single();
 
-  if (error) {
+  /* if (error) {
     if (error.code !== "PGRST116") {
       console.error("Error fetching club settings:", error);
     }
     return null;
-  }
+  } */
 
   return data;
 }
 
 export async function updateClubSettings(
-  settings: Partial<ClubSettings>
+  settings: Partial<ClubSettings>,
 ): Promise<{ success: boolean; settings?: ClubSettings; message: string }> {
   const supabase = await createClient();
 
@@ -47,5 +47,9 @@ export async function updateClubSettings(
     return { success: false, message: "Failed to update club settings" };
   }
 
-  return { success: true, settings: data, message: "Club settings updated successfully" };
+  return {
+    success: true,
+    settings: data,
+    message: "Club settings updated successfully",
+  };
 }

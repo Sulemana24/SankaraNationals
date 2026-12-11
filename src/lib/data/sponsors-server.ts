@@ -11,15 +11,17 @@ export async function getSponsors(): Promise<Sponsor[]> {
     .order("tier", { ascending: false })
     .order("display_order", { ascending: true });
 
-  if (error) {
+  /* if (error) {
     console.error("Error fetching sponsors:", error);
     return [];
-  }
+  } */
 
   return data || [];
 }
 
-export async function getSponsorsByCategory(category: string): Promise<Sponsor[]> {
+export async function getSponsorsByCategory(
+  category: string,
+): Promise<Sponsor[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -54,7 +56,9 @@ export async function getSponsorById(id: string): Promise<Sponsor | null> {
   return data;
 }
 
-export async function getSponsorsByTier(tier: "platinum" | "gold" | "silver" | "bronze"): Promise<Sponsor[]> {
+export async function getSponsorsByTier(
+  tier: "platinum" | "gold" | "silver" | "bronze",
+): Promise<Sponsor[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase

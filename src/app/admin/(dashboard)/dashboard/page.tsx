@@ -455,9 +455,6 @@ export default function DashboardPage() {
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">Key club statistics</p>
           </div>
-          <span className="rounded-full bg-[#ffd014]/25 px-3 py-1 text-[11px] font-bold text-[#02167f]">
-            DEMO DATA
-          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

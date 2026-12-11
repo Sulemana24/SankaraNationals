@@ -81,7 +81,7 @@ export async function getFeaturedPlayers(limit = 6): Promise<Player[]> {
     .order("appearances", { ascending: false })
     .limit(limit);
 
-  if (error) {
+  /* if (error) {
     console.error("Error fetching featured players:", {
       message: error.message,
       details: error.details,
@@ -89,7 +89,7 @@ export async function getFeaturedPlayers(limit = 6): Promise<Player[]> {
       code: error.code,
     });
     return [];
-  }
+  } */
 
   return data || [];
 }

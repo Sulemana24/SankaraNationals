@@ -9,10 +9,10 @@ export async function getTeams(): Promise<Team[]> {
     .select("*")
     .order("name", { ascending: true });
 
-  if (error) {
+  /*  if (error) {
     console.error("Error fetching teams:", error);
     return [];
-  }
+  } */
 
   return data || [];
 }
@@ -26,12 +26,12 @@ export async function getOurClub(): Promise<Team | null> {
     .eq("is_our_club", true)
     .single();
 
-  if (error) {
+  /*  if (error) {
     if (error.code !== "PGRST116") {
       console.error("Error fetching our club:", error);
     }
     return null;
-  }
+  } */
 
   return data;
 }
