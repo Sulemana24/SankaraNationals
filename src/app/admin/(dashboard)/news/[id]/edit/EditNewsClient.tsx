@@ -50,7 +50,7 @@ export default function EditNewsClient({ articleId }: EditNewsClientProps) {
   }
 
   function handleSubmit(next: NewsArticle) {
-    updateNews(article!.id, next);
+    updateNews({ ...article!, ...next, id: article!.id });
     window.location.href = "/admin/news";
   }
 

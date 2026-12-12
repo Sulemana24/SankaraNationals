@@ -61,11 +61,6 @@ export async function getNewsArticles(
 
   const { data, error } = await query;
 
-  /*  if (error) {
-    console.error("Error fetching news articles:", error);
-    return [];
-  } */
-
   return data || [];
 }
 

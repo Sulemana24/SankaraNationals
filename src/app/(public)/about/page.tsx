@@ -7,10 +7,10 @@ import Logo from "../../../../public/images/logoBlue.png";
 import Stadium from "../../../../public/images/stadium2.jpg";
 
 const management = [
-  { role: "Club President", name: "Add President Name" },
+  { role: "Club President", name: "Alhaji Baba Osman Daney" },
   { role: "Vice President", name: "Add Vice President Name" },
   { role: "Club Secretary", name: "Add Secretary Name" },
-  { role: "Head Coach", name: "Add Head Coach Name" },
+  { role: "Head Coach", name: "Abubakari Nassam" },
 ];
 
 export default function AboutPage() {

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { initialPlayers } from "@/lib/data/players";
 import type { Player } from "@/lib/types/player";
+import { getStoresSupabaseClient, isDemoMode } from "./supabase-client";
 
 const STORAGE_KEY = "sankara-admin-players-v1";
 
@@ -53,9 +54,8 @@ function emitReady() {
 
 function persist() {
   if (typeof window === "undefined") return;
-
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
   } catch (error) {
     console.error("Unable to save player data:", error);
     window.alert(
@@ -64,33 +64,84 @@ function persist() {
   }
 }
 
-function hydrate() {
+async function hydrate() {
   if (hydrated || typeof window === "undefined") return;
 
   hydrated = true;
 
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
-
-      if (
-        Array.isArray(parsed) &&
-        parsed.every(
-          (item) =>
-            item &&
-            typeof item.id === "string" &&
-            typeof item.firstName === "string" &&
-            typeof item.lastName === "string" &&
-            typeof item.squadNumber === "number",
-        )
-      ) {
-        players = parsed.map((player) => normalizePlayer(player as Player));
+  // Demo mode: use localStorage + initial data
+  if (isDemoMode()) {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (
+          Array.isArray(parsed) &&
+          parsed.every(
+            (item) =>
+              item &&
+              typeof item.id === "string" &&
+              typeof item.firstName === "string" &&
+              typeof item.lastName === "string" &&
+              typeof item.squadNumber === "number",
+          )
+        ) {
+          players = parsed.map((player) => normalizePlayer(player as Player));
+        }
       }
+    } catch (error) {
+      console.error("Unable to load saved players:", error);
+    }
+    emitChange();
+    emitReady();
+    return;
+  }
+
+  // Supabase mode: fetch from database
+  const supabase = getStoresSupabaseClient();
+  if (!supabase) {
+    emitChange();
+    emitReady();
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("players")
+      .select("*")
+      .order("squad_number", { ascending: true });
+
+    if (!error && data) {
+      players = data.map((p) => ({
+        id: p.id,
+        firstName: p.first_name,
+        lastName: p.last_name,
+        squadNumber: p.squad_number,
+        position: p.position as Player["position"],
+        nationality: p.nationality,
+        dateOfBirth: p.date_of_birth,
+        preferredFoot: p.preferred_foot,
+        appearances: p.appearances,
+        goals: p.goals,
+        assists: p.assists,
+        yellowCards: p.yellow_cards ?? 0,
+        redCards: p.red_cards ?? 0,
+        minutesPlayed: p.minutes_played ?? 0,
+        status: p.status,
+        joinedDate: p.joined_date,
+        photoUrl: p.photo_url ?? "",
+        height: p.height_cm ?? "",
+        weight: p.weight_kg ?? "",
+        bio: p.biography ?? "",
+        contractStart: p.contract_start ?? "",
+        contractEnd: p.contract_end ?? "",
+        registrationStatus: "Registered",
+        previousClubs: [],
+        seasonStats: [],
+      }));
     }
   } catch (error) {
-    console.error("Unable to load saved players:", error);
+    console.error("Failed to load players from Supabase:", error);
   }
 
   emitChange();
@@ -148,6 +199,7 @@ export function getPlayerById(id: string) {
   return players.find((player) => player.id === id);
 }
 
+// Synchronous API for UI - fires Supabase sync in background
 export function addPlayer(player: Player) {
   hydrate();
 
@@ -162,10 +214,42 @@ export function addPlayer(player: Player) {
     };
   }
 
-  players = [...players, normalizePlayer(player)];
-
+  const newPlayer = normalizePlayer(player);
+  players = [...players, newPlayer];
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("players")
+        .insert({
+          squad_number: player.squadNumber,
+          first_name: player.firstName,
+          last_name: player.lastName,
+          position: player.position,
+          nationality: player.nationality,
+          date_of_birth: player.dateOfBirth,
+          preferred_foot: player.preferredFoot,
+          status: player.status,
+          joined_date: player.joinedDate,
+          photo_url: player.photoUrl || null,
+          biography: player.bio || null,
+        })
+        .select()
+        .single()
+        .then(({ data, error }: { data: any; error: any }) => {
+          if (!error && data) {
+            const syncedPlayer = normalizePlayer({ ...player, id: data.id });
+            players = players.map((p) => (p.id === player.id ? syncedPlayer : p));
+            persist();
+            emitChange();
+          }
+        });
+    }
+  }
 
   return {
     success: true,
@@ -198,12 +282,41 @@ export function updatePlayer(updatedPlayer: Player) {
     };
   }
 
+  const normalized = normalizePlayer(updatedPlayer);
   players = players.map((item) =>
-    item.id === updatedPlayer.id ? normalizePlayer(updatedPlayer) : item,
+    item.id === updatedPlayer.id ? normalized : item,
   );
 
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("players")
+        .update({
+          squad_number: updatedPlayer.squadNumber,
+          first_name: updatedPlayer.firstName,
+          last_name: updatedPlayer.lastName,
+          position: updatedPlayer.position,
+          nationality: updatedPlayer.nationality,
+          date_of_birth: updatedPlayer.dateOfBirth,
+          preferred_foot: updatedPlayer.preferredFoot,
+          status: updatedPlayer.status,
+          joined_date: updatedPlayer.joinedDate,
+          photo_url: updatedPlayer.photoUrl || null,
+          biography: updatedPlayer.bio || null,
+        })
+        .eq("id", updatedPlayer.id)
+        .then(({ error }: { error: any }) => {
+          if (error) {
+            console.error("Failed to sync player update to Supabase:", error);
+          }
+        });
+    }
+  }
 
   return {
     success: true,
@@ -222,9 +335,20 @@ export function deletePlayer(id: string) {
   }
 
   players = players.filter((player) => player.id !== id);
-
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase.from("players").delete().eq("id", id).then(({ error }: { error: any }) => {
+        if (error) {
+          console.error("Failed to sync player delete to Supabase:", error);
+        }
+      });
+    }
+  }
 
   return {
     success: true,
@@ -234,9 +358,7 @@ export function deletePlayer(id: string) {
 
 export function resetPlayerDemoData() {
   players = initialPlayerState.map((player) => normalizePlayer(player));
-
   hydrated = true;
-
   persist();
   emitChange();
   emitReady();

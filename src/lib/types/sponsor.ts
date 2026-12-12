@@ -11,11 +11,13 @@ export type SponsorStatus = "Active" | "Pending" | "Expired" | "Inactive";
 export interface Sponsor {
   id: string;
   name: string;
+  slug: string;
   category: SponsorCategory;
+  tier: "platinum" | "gold" | "silver" | "bronze";
   status: SponsorStatus;
 
   logoUrl?: string;
-  website?: string;
+  websiteUrl?: string;
 
   contactPerson?: string;
   email?: string;
@@ -24,11 +26,13 @@ export interface Sponsor {
   sponsorshipAmount?: number;
   currency: "GHS" | "USD";
 
-  startDate: string;
-  endDate: string;
+  contractStart: string;
+  contractEnd?: string;
 
   description?: string;
   benefits?: string[];
+  isActive: boolean;
+  displayOrder: number;
 
   createdAt: string;
   updatedAt: string;

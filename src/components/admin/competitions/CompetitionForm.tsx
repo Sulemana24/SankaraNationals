@@ -33,6 +33,8 @@ const emptyCompetition: Omit<Competition, "id" | "createdAt" | "updatedAt"> = {
   format: "League",
   organizer: "",
   region: "Northern Region",
+  country: "Ghana",
+  isActive: true,
   description: "",
   status: "Upcoming",
   seasons: [

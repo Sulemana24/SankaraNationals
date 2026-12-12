@@ -44,7 +44,7 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
     sponsor?.status ?? "Pending",
   );
   const [logoUrl, setLogoUrl] = useState(sponsor?.logoUrl ?? "");
-  const [website, setWebsite] = useState(sponsor?.website ?? "");
+  const [website, setWebsite] = useState(sponsor?.websiteUrl ?? "");
   const [contactPerson, setContactPerson] = useState(
     sponsor?.contactPerson ?? "",
   );
@@ -56,8 +56,8 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
   const [currency, setCurrency] = useState<"GHS" | "USD">(
     sponsor?.currency ?? "GHS",
   );
-  const [startDate, setStartDate] = useState(sponsor?.startDate ?? "");
-  const [endDate, setEndDate] = useState(sponsor?.endDate ?? "");
+  const [startDate, setStartDate] = useState(sponsor?.contractStart ?? "");
+  const [endDate, setEndDate] = useState(sponsor?.contractEnd ?? "");
   const [description, setDescription] = useState(sponsor?.description ?? "");
   const [benefits, setBenefits] = useState<string[]>(sponsor?.benefits ?? []);
   const [benefitInput, setBenefitInput] = useState("");
@@ -117,26 +117,30 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
 
     const sponsorData = {
       name: name.trim(),
+      slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       category,
+      tier: "bronze" as const,
       status,
       logoUrl: logoUrl.trim(),
-      website: website.trim(),
+      websiteUrl: website.trim(),
       contactPerson: contactPerson.trim(),
       email: email.trim(),
       phone: phone.trim(),
       sponsorshipAmount: parsedAmount,
       currency,
-      startDate,
-      endDate,
+      contractStart: startDate,
+      contractEnd: endDate,
       description: description.trim(),
       benefits,
+      isActive: status === "Active",
+      displayOrder: 0,
     };
 
     const result =
       mode === "create"
         ? addSponsor(sponsorData)
         : sponsor
-          ? updateSponsor(sponsor.id, sponsorData)
+          ? updateSponsor({ ...sponsorData, id: sponsor.id, createdAt: sponsor.createdAt, updatedAt: new Date().toISOString() })
           : {
               success: false,
               message: "Sponsor information is missing.",

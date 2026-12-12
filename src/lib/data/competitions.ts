@@ -11,6 +11,8 @@ export const initialCompetitions: Competition[] = [
     format: "League",
     organizer: "Northern Regional Football Association",
     region: "Northern Region",
+    country: "Ghana",
+    isActive: true,
     description:
       "Regional league competition for participating football clubs.",
     status: "Ongoing",
@@ -43,6 +45,8 @@ export const initialCompetitions: Competition[] = [
     format: "Knockout",
     organizer: "Northern Regional Football Association",
     region: "Northern Region",
+    country: "Ghana",
+    isActive: true,
     description:
       "Regional knockout cup competition for registered participating clubs.",
     status: "Upcoming",

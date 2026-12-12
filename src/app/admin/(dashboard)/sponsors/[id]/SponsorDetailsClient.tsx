@@ -128,7 +128,7 @@ export default function SponsorDetailsClient({
     });
   };
 
-  const isExpired = new Date(`${sponsor.endDate}T23:59:59`) < new Date();
+  const isExpired = new Date(`${sponsor.contractEnd}T23:59:59`) < new Date();
 
   return (
     <div className="mx-auto max-w-6xl space-y-7">
@@ -218,9 +218,9 @@ export default function SponsorDetailsClient({
           </h2>
           <p className="mt-1 text-sm text-gray-500">{sponsor.category}</p>
 
-          {sponsor.website && (
+          {sponsor.websiteUrl && (
             <a
-              href={sponsor.website}
+              href={sponsor.websiteUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#02167f] hover:underline"
@@ -265,14 +265,14 @@ export default function SponsorDetailsClient({
             <div>
               <p className="text-sm text-gray-500">Start Date</p>
               <p className="mt-2 font-semibold text-gray-900">
-                {formatDate(sponsor.startDate)}
+                {formatDate(sponsor.contractStart)}
               </p>
             </div>
 
             <div>
               <p className="text-sm text-gray-500">End Date</p>
               <p className="mt-2 font-semibold text-gray-900">
-                {formatDate(sponsor.endDate)}
+                {formatDate(sponsor.contractEnd)}
               </p>
             </div>
           </div>
@@ -341,7 +341,7 @@ export default function SponsorDetailsClient({
             <div>
               <p className="text-xs text-gray-500">Website</p>
               <p className="mt-1 break-all font-semibold text-gray-900">
-                {sponsor.website || "Not provided"}
+                {sponsor.websiteUrl || "Not provided"}
               </p>
             </div>
           </div>

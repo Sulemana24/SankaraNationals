@@ -85,6 +85,7 @@ export interface Match {
 
   matchReport?: string;
   featuredImageUrl?: string;
+  highlightsUrl?: string;
 
   createdAt: string;
   updatedAt: string;

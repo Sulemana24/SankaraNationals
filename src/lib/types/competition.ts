@@ -31,8 +31,10 @@ export interface Competition {
   format: CompetitionFormat;
   organizer: string;
   region: string;
+  country: string;
   description?: string;
   logoUrl?: string;
+  isActive: boolean;
   status: CompetitionStatus;
   seasons: CompetitionSeason[];
   currentSeasonId?: string;

@@ -8,6 +8,7 @@ import type {
   CompetitionStatus,
   SeasonStatus,
 } from "@/lib/types/competition";
+import { getStoresSupabaseClient, isDemoMode } from "./supabase-client";
 
 const STORAGE_KEY = "sankara-admin-competitions-v1";
 
@@ -68,23 +69,90 @@ function isValidCompetition(value: unknown): value is Competition {
   );
 }
 
-function hydrate() {
+async function hydrate() {
   if (hydrated || typeof window === "undefined") return;
 
   hydrated = true;
 
+  if (isDemoMode()) {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.every(isValidCompetition)) {
+          competitions = parsed;
+        }
+      }
+    } catch (error) {
+      console.error("Unable to load saved competitions:", error);
+    }
+    emitReady();
+    emitChange();
+    return;
+  }
+
+  const supabase = getStoresSupabaseClient();
+  if (!supabase) {
+    emitReady();
+    emitChange();
+    return;
+  }
+
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const { data, error } = await supabase
+      .from("competitions")
+      .select("*")
+      .order("name", { ascending: true });
 
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
+    if (!error && data) {
+      const { data: seasonsData, error: seasonsError } = await supabase
+        .from("seasons")
+        .select("*")
+        .order("start_date", { ascending: false });
 
-      if (Array.isArray(parsed) && parsed.every(isValidCompetition)) {
-        competitions = parsed;
+      if (!seasonsError && seasonsData) {
+        competitions = data.map((c) => ({
+          id: c.id,
+          name: c.name,
+          shortName: c.short_name,
+          type: c.type,
+          country: c.country,
+          logoUrl: c.logo_url ?? "",
+          isActive: c.is_active,
+          createdAt: c.created_at,
+          updatedAt: c.updated_at,
+          seasons: seasonsData
+            .filter((s: { competition_id: string }) => s.competition_id === c.id)
+            .map((s: { id: string; name: string; start_date: string; end_date: string; is_current: string; created_at: string; updated_at: string }) => ({
+              id: s.id,
+              name: s.name,
+              startDate: s.start_date,
+              endDate: s.end_date,
+              isCurrent: s.is_current,
+              createdAt: s.created_at,
+              updatedAt: s.updated_at,
+              participatingClubIds: [],
+            })),
+          currentSeasonId: seasonsData.find((s) => s.competition_id === c.id && s.is_current)?.id ?? "",
+        }));
+      } else {
+        competitions = data.map((c) => ({
+          id: c.id,
+          name: c.name,
+          shortName: c.short_name,
+          type: c.type,
+          country: c.country,
+          logoUrl: c.logo_url ?? "",
+          isActive: c.is_active,
+          createdAt: c.created_at,
+          updatedAt: c.updated_at,
+          seasons: [],
+          currentSeasonId: "",
+        }));
       }
     }
   } catch (error) {
-    console.error("Unable to load saved competitions:", error);
+    console.error("Failed to load competitions from Supabase:", error);
   }
 
   emitReady();
@@ -155,7 +223,6 @@ function createSeasonId() {
 
 export function getCompetitionById(id: string) {
   hydrate();
-
   return competitions.find((competition) => competition.id === id);
 }
 
@@ -171,6 +238,7 @@ export function getSeasonById(competitionId: string, seasonId: string) {
 // COMPETITION CRUD
 // --------------------------------------------------
 
+// Synchronous API for UI - fires Supabase sync in background
 export function addCompetition(competition: Competition) {
   hydrate();
 
@@ -215,9 +283,37 @@ export function addCompetition(competition: Competition) {
   }
 
   competitions = [...competitions, newCompetition];
-
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("competitions")
+        .insert({
+          name: newCompetition.name,
+          short_name: newCompetition.shortName,
+          type: newCompetition.type,
+          country: newCompetition.country,
+          logo_url: newCompetition.logoUrl ?? null,
+          is_active: newCompetition.isActive,
+        })
+        .select()
+        .single()
+        .then(({ data, error }: { data: any; error: any }) => {
+          if (!error && data) {
+            const savedCompetition = { ...newCompetition, id: data.id };
+            competitions = competitions.map((c) =>
+              c.id === newCompetition.id ? savedCompetition : c
+            );
+            persist();
+            emitChange();
+          }
+        });
+    }
+  }
 
   return {
     success: true as const,
@@ -254,18 +350,41 @@ export function updateCompetition(updatedCompetition: Competition) {
     };
   }
 
+  const updated = {
+    ...updatedCompetition,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+
   competitions = competitions.map((item) =>
-    item.id === updatedCompetition.id
-      ? {
-          ...updatedCompetition,
-          createdAt: existing.createdAt,
-          updatedAt: new Date().toISOString(),
-        }
-      : item,
+    item.id === updatedCompetition.id ? updated : item,
   );
 
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("competitions")
+        .update({
+          name: updatedCompetition.name,
+          short_name: updatedCompetition.shortName,
+          type: updatedCompetition.type,
+          country: updatedCompetition.country,
+          logo_url: updatedCompetition.logoUrl ?? null,
+          is_active: updatedCompetition.isActive,
+        })
+        .eq("id", updatedCompetition.id)
+        .then(({ error }: { error: any }) => {
+          if (error) {
+            console.error("Failed to sync competition update to Supabase:", error);
+          }
+        });
+    }
+  }
 
   return {
     success: true,
@@ -284,9 +403,20 @@ export function deleteCompetition(id: string) {
   }
 
   competitions = competitions.filter((competition) => competition.id !== id);
-
   persist();
   emitChange();
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase.from("competitions").delete().eq("id", id).then(({ error }: { error: any }) => {
+        if (error) {
+          console.error("Failed to sync competition delete to Supabase:", error);
+        }
+      });
+    }
+  }
 
   return {
     success: true,
@@ -375,6 +505,40 @@ export function addCompetitionSeason(
     item.id === competitionId ? updatedCompetition : item,
   );
 
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("seasons")
+        .insert({
+          competition_id: competitionId,
+          name: newSeason.name,
+          start_date: newSeason.startDate,
+          end_date: newSeason.endDate,
+          is_current: competition.currentSeasonId === newSeason.id,
+        })
+        .then(({ data, error }: { data: any; error: any }) => {
+          if (!error && data) {
+            // Update local state with synced ID
+            const savedSeason = { ...newSeason, id: data.id };
+            competitions = competitions.map((c) =>
+              c.id === competitionId
+                ? {
+                    ...c,
+                    seasons: c.seasons.map((s) =>
+                      s.id === newSeason.id ? savedSeason : s
+                    ),
+                  }
+                : c
+            );
+            persist();
+            emitChange();
+          }
+        });
+    }
+  }
+
   persist();
   emitChange();
 
@@ -425,24 +589,45 @@ export function updateCompetitionSeason(
     };
   }
 
+  const updatedCompetition = {
+    ...competition,
+    seasons: competition.seasons.map((season) =>
+      season.id === updatedSeason.id
+        ? {
+            ...updatedSeason,
+            participatingClubIds: [
+              ...new Set(updatedSeason.participatingClubIds),
+            ],
+          }
+        : season,
+    ),
+    updatedAt: new Date().toISOString(),
+  };
+
   competitions = competitions.map((item) =>
-    item.id === competitionId
-      ? {
-          ...item,
-          seasons: item.seasons.map((season) =>
-            season.id === updatedSeason.id
-              ? {
-                  ...updatedSeason,
-                  participatingClubIds: [
-                    ...new Set(updatedSeason.participatingClubIds),
-                  ],
-                }
-              : season,
-          ),
-          updatedAt: new Date().toISOString(),
-        }
-      : item,
+    item.id === competitionId ? updatedCompetition : item,
   );
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("seasons")
+        .update({
+          name: updatedSeason.name,
+          start_date: updatedSeason.startDate,
+          end_date: updatedSeason.endDate,
+          is_current: competition.currentSeasonId === updatedSeason.id,
+        })
+        .eq("id", updatedSeason.id)
+        .then(({ error }: { error: any }) => {
+          if (error) {
+            console.error("Failed to sync season update to Supabase:", error);
+          }
+        });
+    }
+  }
 
   persist();
   emitChange();
@@ -479,19 +664,31 @@ export function deleteCompetitionSeason(
     (season) => season.id !== seasonId,
   );
 
+  const updatedCompetition = {
+    ...competition,
+    seasons: remainingSeasons,
+    currentSeasonId:
+      competition.currentSeasonId === seasonId
+        ? remainingSeasons[0]?.id
+        : competition.currentSeasonId,
+    updatedAt: new Date().toISOString(),
+  };
+
   competitions = competitions.map((item) =>
-    item.id === competitionId
-      ? {
-          ...item,
-          seasons: remainingSeasons,
-          currentSeasonId:
-            item.currentSeasonId === seasonId
-              ? remainingSeasons[0]?.id
-              : item.currentSeasonId,
-          updatedAt: new Date().toISOString(),
-        }
-      : item,
+    item.id === competitionId ? updatedCompetition : item,
   );
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase.from("seasons").delete().eq("id", seasonId).then(({ error }: { error: any }) => {
+        if (error) {
+          console.error("Failed to sync season delete to Supabase:", error);
+        }
+      });
+    }
+  }
 
   persist();
   emitChange();
@@ -533,6 +730,28 @@ export function setCurrentCompetitionSeason(
         }
       : item,
   );
+
+  // Background Supabase sync
+  if (!isDemoMode()) {
+    const supabase = getStoresSupabaseClient();
+    if (supabase) {
+      supabase
+        .from("seasons")
+        .update({ is_current: false })
+        .eq("competition_id", competitionId)
+        .then(() => {
+          supabase
+            .from("seasons")
+            .update({ is_current: true })
+            .eq("id", seasonId)
+            .then(({ error }: { error: any }) => {
+              if (error) {
+                console.error("Failed to sync current season to Supabase:", error);
+              }
+            });
+        });
+    }
+  }
 
   persist();
   emitChange();

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Logo from "../../../public/images/logoBlue.png";
 
 interface Club {
   name: string;
@@ -30,24 +31,16 @@ export function IdentitySection({ club, settings }: IdentitySectionProps) {
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* CREST */}
           <div className="relative">
-            <div className="relative aspect-square overflow-hidden rounded-lg  flex items-center justify-center">
+            <div className="relative aspect-square overflow-hidden rounded-lg flex items-center justify-center">
               <div className="relative w-2/3 h-2/3">
-                {club?.crest_url ? (
-                  <Image
-                    src={club.crest_url}
-                    alt={`${club.name} crest`}
-                    fill
-                    sizes="(max-width: 1024px) 60vw, 30vw"
-                    className="object-contain"
-                    priority
-                  />
-                ) : (
-                  <div className="flex items-center justify-center w-full h-full">
-                    <span className="text-8xl font-black text-white/20">
-                      {club?.short_name || "SNK"}
-                    </span>
-                  </div>
-                )}
+                <Image
+                  src={Logo}
+                  alt={`${club?.name || "Sankara Nationals"} crest`}
+                  fill
+                  sizes="(max-width: 1024px) 60vw, 30vw"
+                  className="object-contain"
+                  priority
+                />
               </div>
             </div>
           </div>
@@ -60,16 +53,19 @@ export function IdentitySection({ club, settings }: IdentitySectionProps) {
 
             <h2 className="mt-2 text-3xl md:text-4xl font-black tracking-tight text-white uppercase leading-tight">
               {settings?.hero_headline || "More Than"}
-              <br />{settings?.hero_subtext || "A Football Club"}
+              <br />
+              {settings?.hero_subtext || "A Football Club"}
             </h2>
 
             <p className="mt-6 text-white/70 leading-relaxed">
-              {settings?.club_tagline || "United by passion. Driven by excellence."}
+              {settings?.club_tagline ||
+                "United by passion. Driven by excellence."}
             </p>
 
             <p className="mt-4 text-white/70 leading-relaxed">
-              Founded in {club?.founded_year || 2015}, {club?.name || "Sankara Nationals"} represents the spirit of modern
-              football — ambitious, community-focused, and committed to
+              Founded in {club?.founded_year || 2015},{" "}
+              {club?.name || "Sankara Nationals"} represents the spirit of
+              modern football — ambitious, community-focused, and committed to
               excellence on and off the pitch.
             </p>
 
@@ -78,7 +74,7 @@ export function IdentitySection({ club, settings }: IdentitySectionProps) {
               {/* PRIMARY — White button, reads clearly on navy */}
               <Link
                 href="/about"
-                className="group inline-flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-md text-primary bg-white px-6 text-xs font-black uppercase tracking-[0.1em]  transition-colors duration-200 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+                className="group inline-flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-md text-primary bg-white px-6 text-xs font-black uppercase tracking-[0.1em] transition-colors duration-200 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
               >
                 Our History
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

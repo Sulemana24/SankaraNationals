@@ -92,9 +92,9 @@ function exportSponsors(sponsors: Sponsor[]) {
     sponsor.phone ?? "",
     sponsor.sponsorshipAmount ?? "",
     sponsor.currency,
-    sponsor.startDate,
-    sponsor.endDate,
-    sponsor.website ?? "",
+    sponsor.contractStart,
+    sponsor.contractEnd,
+    sponsor.websiteUrl ?? "",
   ]);
 
   const escapeCsv = (value: string | number) =>
@@ -446,13 +446,13 @@ export default function SponsorsPage() {
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="text-gray-500">Agreement ends</span>
                     <span className="font-medium text-gray-800">
-                      {formatDate(sponsor.endDate)}
+                      {formatDate(sponsor.contractEnd)}
                     </span>
                   </div>
 
-                  {sponsor.website && (
+                  {sponsor.websiteUrl && (
                     <a
-                      href={sponsor.website}
+                      href={sponsor.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-sm font-medium text-[#02167f] hover:underline"

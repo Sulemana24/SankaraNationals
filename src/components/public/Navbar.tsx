@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -71,10 +71,24 @@ const adminNavigation: AdminNavItem[] = [
 ];
 
 /* ============================================================
-   NAVBAR
+   SKELETON (shown while usePathname resolves during prerender)
 ============================================================ */
 
-export function Navbar() {
+function NavbarSkeleton() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 w-full">
+      <div className="h-9 bg-[#02167f]" />
+      <div className="h-[76px] border-b border-gray-200 bg-white shadow-sm" />
+      <div className="h-0.75 w-full bg-[#ffd014]" />
+    </header>
+  );
+}
+
+/* ============================================================
+   NAVBAR INNER — uses usePathname()
+============================================================ */
+
+function NavbarInner() {
   const pathname = usePathname();
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -665,5 +679,17 @@ export function Navbar() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+/* ============================================================
+   NAVBAR EXPORT — Suspense boundary around usePathname()
+============================================================ */
+
+export function Navbar() {
+  return (
+    <Suspense fallback={<NavbarSkeleton />}>
+      <NavbarInner />
+    </Suspense>
   );
 }
