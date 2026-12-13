@@ -87,7 +87,7 @@ async function hydrate() {
       .order("match_date", { ascending: true });
 
     if (!error && data) {
-      matches = data.map((m) => ({
+      matches = data.map((m: any) => ({
         id: m.id,
         competition: m.competition_id,
         season: m.season_id,

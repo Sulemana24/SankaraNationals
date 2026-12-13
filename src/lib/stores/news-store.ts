@@ -48,7 +48,7 @@ async function hydrate() {
       .order("published_at", { ascending: false });
 
     if (!error && data) {
-      articles = data.map((a) => ({
+      articles = data.map((a: any) => ({
         id: a.id,
         title: a.title,
         excerpt: a.excerpt ?? "",

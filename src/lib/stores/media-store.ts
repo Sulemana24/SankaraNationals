@@ -51,7 +51,7 @@ async function hydrate() {
       .order("created_at", { ascending: false });
 
     if (!error && data) {
-      media = data.map((m) => ({
+      media = data.map((m: any) => ({
         id: m.id,
         name: m.title ?? m.id,
         type: m.type,

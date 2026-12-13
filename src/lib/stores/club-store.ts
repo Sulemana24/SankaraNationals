@@ -66,7 +66,7 @@ async function initializeClubStore() {
       .order("name", { ascending: true });
 
     if (!error && data) {
-      clubs = data.map((c) => ({
+      clubs = data.map((c: any) => ({
         id: c.id,
         name: c.name,
         shortName: c.short_name,

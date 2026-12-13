@@ -272,7 +272,7 @@ export default function SponsorDetailsClient({
             <div>
               <p className="text-sm text-gray-500">End Date</p>
               <p className="mt-2 font-semibold text-gray-900">
-                {formatDate(sponsor.contractEnd)}
+                {formatDate(sponsor.contractEnd ?? "")}
               </p>
             </div>
           </div>

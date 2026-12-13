@@ -61,7 +61,7 @@ async function hydrate() {
       .order("display_order", { ascending: true });
 
     if (!error && data) {
-      sponsors = data.map((s) => ({
+      sponsors = data.map((s: any) => ({
         id: s.id,
         name: s.name,
         slug: s.slug,

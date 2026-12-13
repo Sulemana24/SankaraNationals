@@ -48,7 +48,7 @@ async function hydrate() {
       .order("created_at", { ascending: false });
 
     if (!error && data) {
-      tickets = data.map((t) => ({
+      tickets = data.map((t: any) => ({
         id: t.id,
         title: t.title,
         category: t.category,

@@ -65,7 +65,7 @@ async function hydrate() {
       .order("application_date", { ascending: false });
 
     if (!error && data) {
-      memberships = data.map((m) => ({
+      memberships = data.map((m: any) => ({
         id: m.id,
         memberNumber: m.member_number ?? `MEM-${m.id.slice(-6)}`,
         firstName: m.first_name ?? "",

@@ -111,7 +111,7 @@ async function hydrate() {
         .order("start_date", { ascending: false });
 
       if (!seasonsError && seasonsData) {
-        competitions = data.map((c) => ({
+        competitions = data.map((c: any) => ({
           id: c.id,
           name: c.name,
           shortName: c.short_name,
@@ -133,10 +133,10 @@ async function hydrate() {
               updatedAt: s.updated_at,
               participatingClubIds: [],
             })),
-          currentSeasonId: seasonsData.find((s) => s.competition_id === c.id && s.is_current)?.id ?? "",
+          currentSeasonId: seasonsData.find((s: any) => s.competition_id === c.id && s.is_current)?.id ?? "",
         }));
       } else {
-        competitions = data.map((c) => ({
+        competitions = data.map((c: any) => ({
           id: c.id,
           name: c.name,
           shortName: c.short_name,

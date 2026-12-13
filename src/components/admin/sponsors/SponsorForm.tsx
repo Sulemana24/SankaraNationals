@@ -115,7 +115,9 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
 
     setSaving(true);
 
+    const now = new Date().toISOString();
     const sponsorData = {
+      id: `SPN-${Date.now()}`,
       name: name.trim(),
       slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       category,
@@ -134,13 +136,15 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
       benefits,
       isActive: status === "Active",
       displayOrder: 0,
+      createdAt: now,
+      updatedAt: now,
     };
 
     const result =
       mode === "create"
         ? addSponsor(sponsorData)
         : sponsor
-          ? updateSponsor({ ...sponsorData, id: sponsor.id, createdAt: sponsor.createdAt, updatedAt: new Date().toISOString() })
+          ? updateSponsor({ ...sponsorData, id: sponsor.id })
           : {
               success: false,
               message: "Sponsor information is missing.",

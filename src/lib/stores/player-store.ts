@@ -112,7 +112,7 @@ async function hydrate() {
       .order("squad_number", { ascending: true });
 
     if (!error && data) {
-      players = data.map((p) => ({
+      players = data.map((p: any) => ({
         id: p.id,
         firstName: p.first_name,
         lastName: p.last_name,

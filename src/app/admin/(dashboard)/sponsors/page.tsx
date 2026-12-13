@@ -97,7 +97,7 @@ function exportSponsors(sponsors: Sponsor[]) {
     sponsor.websiteUrl ?? "",
   ]);
 
-  const escapeCsv = (value: string | number) =>
+  const escapeCsv = (value: string | number | undefined) =>
     `"${String(value).replace(/"/g, '""')}"`;
 
   const csv = [headers, ...rows]
@@ -446,7 +446,7 @@ export default function SponsorsPage() {
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="text-gray-500">Agreement ends</span>
                     <span className="font-medium text-gray-800">
-                      {formatDate(sponsor.contractEnd)}
+                      {formatDate(sponsor.contractEnd ?? "")}
                     </span>
                   </div>
 
