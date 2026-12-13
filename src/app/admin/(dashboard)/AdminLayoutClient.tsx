@@ -40,9 +40,6 @@ import {
   DropdownSeparator,
 } from "@/components/ui/Dropdown";
 
-// Create one browser client for this layout.
-const supabase = createClient();
-
 const adminNavigation = [
   {
     group: "Overview",
@@ -227,6 +224,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const supabase = createClient();
   const pathname = usePathname();
   const router = useRouter();
 
