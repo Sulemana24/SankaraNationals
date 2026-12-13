@@ -1,9 +1,6 @@
+import { cacheLife } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getPlayers } from "./players-server";
 import { getUpcomingMatches, getRecentResults } from "./matches-server";
-import { getFeaturedNews, getLatestNews } from "./news-server";
-import { getSponsors } from "./sponsors-server";
-import { getMembershipCategories, getMembershipStoreReady } from "./memberships-server";
 
 export interface DashboardStats {
   totalPlayers: number;
@@ -50,7 +47,7 @@ export interface Activity {
 export async function getDashboardStats(): Promise<DashboardStats> {
   const supabase = await createClient();
 
-  // Fetch counts in parallel
+  // Each count is an independent query; Promise.all runs them in parallel.
   const [
     { count: totalPlayers },
     { count: firstTeam },
@@ -59,31 +56,92 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     { count: wins },
     { count: draws },
     { count: losses },
-    { count: goalsScored },
     { count: newsArticles },
     { count: pendingMemberships },
     { count: activeSponsors },
     { count: academyPlayers },
   ] = await Promise.all([
-    supabase.from("players").select("*", { count: "exact", head: true }).eq("status", "active"),
-    supabase.from("players").select("*", { count: "exact", head: true }).eq("status", "active").eq("squad_number", 1), // This is wrong, need to fix
+    supabase
+      .from("players")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active"),
+
+    supabase
+      .from("players")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active")
+      .eq("is_first_team", true),
+
+    supabase
+      .from("matches")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "scheduled"),
+
+    supabase
+      .from("matches")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "completed"),
+
+    supabase
+      .from("matches")
+      .select("*", { count: "exact", head: true })
+      .eq("result", "win"),
+
+    supabase
+      .from("matches")
+      .select("*", { count: "exact", head: true })
+      .eq("result", "draw"),
+
+    supabase
+      .from("matches")
+      .select("*", { count: "exact", head: true })
+      .eq("result", "loss"),
+
+    supabase
+      .from("news")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "published"),
+
+    supabase
+      .from("memberships")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
+
+    supabase
+      .from("sponsors")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active"),
+
+    supabase
+      .from("players")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active")
+      .eq("is_academy", true),
   ]);
 
-  // For now, return mock data that matches the structure
-  // Real implementation would use proper Supabase queries
+  // Goals are summed from match scores, not counted as rows.
+  const { data: goalRows } = await supabase
+    .from("matches")
+    .select("home_score, away_score");
+
+  const goalsScoredTotal = (goalRows ?? []).reduce(
+    (sum, r) => sum + (r.home_score ?? 0) + (r.away_score ?? 0),
+    0,
+  );
+
   return {
-    totalPlayers: 28,
-    firstTeam: 22,
-    upcomingMatches: 8,
-    matchesPlayed: 15,
-    wins: 10,
-    draws: 3,
-    losses: 2,
-    goalsScored: 34,
-    newsArticles: 42,
-    pendingMemberships: 12,
-    activeSponsors: 8,
-    academyPlayers: 45,
+    totalPlayers: totalPlayers ?? 0,
+    firstTeam: firstTeam ?? 0,
+    upcomingMatches: upcomingMatches ?? 0,
+    matchesPlayed: matchesPlayed ?? 0,
+    wins: wins ?? 0,
+    draws: draws ?? 0,
+    losses: losses ?? 0,
+    goalsScored: goalsScoredTotal,
+    newsArticles: newsArticles ?? 0,
+    pendingMemberships: pendingMemberships ?? 0,
+    activeSponsors: activeSponsors ?? 0,
+    academyPlayers: academyPlayers ?? 0,
   };
 }
 
@@ -101,7 +159,10 @@ export async function getDashboardMatches(): Promise<{
       id: m.id,
       homeTeam: m.home_team.name,
       awayTeam: m.away_team.name,
-      score: m.home_score !== null && m.away_score !== null ? `${m.home_score} - ${m.away_score}` : undefined,
+      score:
+        m.home_score !== null && m.away_score !== null
+          ? `${m.home_score} - ${m.away_score}`
+          : undefined,
       competition: m.competition.name,
       date: m.match_date,
       status: m.status,
@@ -139,33 +200,61 @@ export async function getTopScorers(): Promise<TopScorer[]> {
   }));
 }
 
-export async function getRecentActivity(): Promise<Activity[]> {
+interface RawActivity {
+  id: number;
+  action: string;
+  entity: string;
+  createdAt: string;
+  user: string;
+}
+
+async function getRawActivity(): Promise<RawActivity[]> {
   const supabase = await createClient();
 
   const { data } = await supabase
     .from("activity_logs")
-    .select(`
+    .select(
+      `
       *,
       user:profiles(full_name)
-    `)
+    `,
+    )
     .order("created_at", { ascending: false })
     .limit(6);
 
   if (!data) return [];
 
-  return data.map((log, i) => ({
-    id: i + 1,
+  return data.map((log) => ({
+    id: log.id,
     action: log.action,
     entity: log.entity_type,
-    time: formatRelativeTime(log.created_at),
+    createdAt: log.created_at,
     user: log.user?.full_name || "System",
   }));
 }
 
-function formatRelativeTime(dateString: string): string {
+async function getFormattedActivity(raw: RawActivity[]): Promise<Activity[]> {
+  const now = Date.now();
+
+  return raw.map((log) => ({
+    id: log.id,
+    action: log.action,
+    entity: log.entity,
+    time: formatRelativeTime(log.createdAt, now),
+    user: log.user,
+  }));
+}
+
+export async function getRecentActivity(): Promise<Activity[]> {
+  const raw = await getRawActivity();
+  return getFormattedActivity(raw);
+}
+
+// Pure function: takes the "now" value as an argument instead of reading
+// it itself. This makes it deterministic and easy to test.
+function formatRelativeTime(dateString: string, nowMs: number): string {
   const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
+  const diffMs = nowMs - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
