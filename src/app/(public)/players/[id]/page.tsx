@@ -73,7 +73,9 @@ function StatCard({
   );
 }
 
-async function PlayerProfile({ id }: { id: string }) {
+async function PlayerProfile({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
   const [player, stats] = await Promise.all([
     getPlayerById(id),
     getPlayerStatistics(id),
@@ -239,10 +241,6 @@ async function PlayerProfile({ id }: { id: string }) {
                 />
               )}
             </div>
-
-            <div className="mt-6 flex items-center justify-end border-t border-[#02167f]/10 pt-5">
-              {/* <Shield size={24} className="text-[#02167f]/20" /> */}
-            </div>
           </div>
         </div>
 
@@ -316,32 +314,25 @@ async function PlayerProfile({ id }: { id: string }) {
   );
 }
 
-export default async function PlayerDetailPage({
+export default function PlayerDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const player = await getPlayerById(id);
-
   return (
     <>
       <PageHero
         eyebrow="The Squad"
-        title={player ? player.last_name : "Player Profile"}
-        description={
-          player
-            ? `${player.position} · ${player.nationality}${player.squad_number !== null ? ` · #${player.squad_number}` : ""}`
-            : "Player profile"
-        }
+        title="Player Profile"
+        description="Player profile"
         breadcrumbs={[
           { label: "Football" },
           { label: "First Team", href: "/players" },
-          { label: player ? player.last_name : "Player" },
+          { label: "Player" },
         ]}
       />
       <Suspense fallback={<div className="h-96" />}>
-        <PlayerProfile id={id} />
+        <PlayerProfile params={params} />
       </Suspense>
     </>
   );
