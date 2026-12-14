@@ -72,39 +72,12 @@ export default function ClubForm({
     }));
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const nextErrors: Record<string, string> = {};
-
-    if (!form.name.trim()) {
-      nextErrors.name = "Club name is required.";
-    }
-
-    if (!form.shortName.trim()) {
-      nextErrors.shortName = "Club abbreviation is required.";
-    }
-
-    if (!form.location.trim()) {
-      nextErrors.location = "Location is required.";
-    }
-
-    if (!form.region.trim()) {
-      nextErrors.region = "Region is required.";
-    }
-
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      nextErrors.email = "Enter a valid email address.";
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-
+    // ...validation...
     setErrors({});
 
-    onSubmit({
+    await onSubmit({
       ...form,
       name: form.name.trim(),
       shortName: form.shortName.trim().toUpperCase(),

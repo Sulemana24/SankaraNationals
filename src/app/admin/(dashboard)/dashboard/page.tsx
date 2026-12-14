@@ -182,13 +182,6 @@ async function DashboardStats() {
       iconName: "Shield",
       comparisonLabel: stats.comparisonLabel,
     },
-    /*  {
-      name: "Academy Players",
-      value: stats.academyPlayers.toString(),
-      ...stats.changes.academyPlayers,
-      iconName: "Users",
-      comparisonLabel: stats.comparisonLabel,
-    }, */
   ];
 
   return (

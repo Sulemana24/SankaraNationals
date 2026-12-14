@@ -5,6 +5,49 @@ import { initialSponsors } from "@/lib/data/sponsors";
 import type { Sponsor, SponsorStatus } from "@/lib/types/sponsor";
 import { getStoresSupabaseClient, isDemoMode } from "./supabase-client";
 
+async function logSponsorActivity(
+  action: "created" | "updated" | "deleted",
+  sponsor: Sponsor,
+) {
+  if (isDemoMode()) return;
+
+  const supabase = getStoresSupabaseClient();
+  if (!supabase) return;
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    console.error(
+      "Could not identify user for sponsor activity logging:",
+      userError,
+    );
+    return;
+  }
+
+  const { error } = await supabase.from("activity_logs").insert({
+    user_id: user?.id ?? null,
+    action,
+    entity_type: "sponsor",
+    entity_id: sponsor.id,
+    new_values:
+      action === "deleted"
+        ? null
+        : {
+            name: sponsor.name,
+            category: sponsor.category,
+            tier: sponsor.tier,
+            status: sponsor.status,
+          },
+  });
+
+  if (error) {
+    console.error("Sponsor saved, but activity logging failed:", error);
+  }
+}
+
 const STORAGE_KEY = "sankara-admin-sponsors-v1";
 
 let sponsors: Sponsor[] = initialSponsors.map((sponsor) => ({ ...sponsor }));
@@ -70,6 +113,13 @@ async function hydrate() {
         websiteUrl: s.website_url ?? "",
         category: s.category,
         tier: s.tier,
+        status: s.status ?? "Active",
+        contactPerson: s.contact_person ?? "",
+        email: s.email ?? "",
+        phone: s.phone ?? "",
+        sponsorshipAmount: s.sponsorship_amount ?? undefined,
+        currency: s.currency ?? "GHS",
+        benefits: s.benefits ?? [],
         contractStart: s.contract_start,
         contractEnd: s.contract_end ?? "",
         isActive: s.is_active,
@@ -127,116 +177,199 @@ export function getSponsorById(id: string) {
   return sponsors.find((sponsor) => sponsor.id === id);
 }
 
-// Synchronous API for UI - fires Supabase sync in background
-export function addSponsor(sponsor: Sponsor) {
+// ADD SPONSOR
+export async function addSponsor(sponsor: Sponsor) {
   hydrate();
 
-  sponsors = [...sponsors, { ...sponsor, id: `sponsor-${Date.now()}` }];
-  persist();
-  notify();
+  if (isDemoMode()) {
+    const newSponsor = { ...sponsor, id: `sponsor-${Date.now()}` };
+    sponsors = [...sponsors, newSponsor];
+    persist();
+    notify();
 
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("sponsors")
-        .insert({
-          name: sponsor.name,
-          slug: sponsor.slug,
-          description: sponsor.description ?? null,
-          logo_url: sponsor.logoUrl ?? null,
-          website_url: sponsor.websiteUrl ?? null,
-          category: sponsor.category,
-          tier: sponsor.tier,
-          contract_start: sponsor.contractStart,
-          contract_end: sponsor.contractEnd ?? null,
-          is_active: sponsor.isActive,
-          display_order: sponsor.displayOrder,
-        })
-        .select()
-        .single()
-        .then(({ data, error }: { data: any; error: any }) => {
-          if (!error && data) {
-            const syncedSponsor = { ...sponsor, id: data.id };
-            sponsors = sponsors.map((s) => (s.id === sponsor.id ? syncedSponsor : s));
-            persist();
-            notify();
-          }
-        });
-    }
+    return {
+      success: true,
+      message: "Sponsor added successfully in demo mode.",
+      sponsor: newSponsor,
+    };
   }
 
-  return { success: true, message: "Sponsor added successfully." };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { data, error } = await supabase
+      .from("sponsors")
+      .insert({
+        name: sponsor.name,
+        slug: sponsor.slug,
+        description: sponsor.description ?? null,
+        logo_url: sponsor.logoUrl ?? null,
+        website_url: sponsor.websiteUrl ?? null,
+        category: sponsor.category,
+        tier: sponsor.tier,
+        status: sponsor.status,
+        contact_person: sponsor.contactPerson ?? null,
+        email: sponsor.email ?? null,
+        phone: sponsor.phone ?? null,
+        sponsorship_amount: sponsor.sponsorshipAmount ?? null,
+        currency: sponsor.currency,
+        benefits: sponsor.benefits ?? [],
+        contract_start: sponsor.contractStart,
+        contract_end: sponsor.contractEnd ?? null,
+        is_active: sponsor.isActive,
+        display_order: sponsor.displayOrder,
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    const savedSponsor: Sponsor = {
+      ...sponsor,
+      id: data.id,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    };
+
+    sponsors = [...sponsors, savedSponsor];
+    persist();
+    notify();
+
+    await logSponsorActivity("created", savedSponsor);
+
+    return {
+      success: true,
+      message: "Sponsor added successfully.",
+      sponsor: savedSponsor,
+    };
+  } catch (error: any) {
+    console.error("Failed to add sponsor:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to save sponsor to the database.",
+    };
+  }
 }
 
-export function updateSponsor(sponsor: Sponsor) {
+// UPDATE SPONSOR
+export async function updateSponsor(sponsor: Sponsor) {
   hydrate();
 
-  const index = sponsors.findIndex((s) => s.id === sponsor.id);
-  if (index === -1) {
+  const existing = sponsors.find((s) => s.id === sponsor.id);
+  if (!existing) {
     return { success: false, message: "Sponsor not found" };
   }
 
-  sponsors[index] = sponsor;
-  persist();
-  notify();
+  if (isDemoMode()) {
+    sponsors = sponsors.map((s) => (s.id === sponsor.id ? sponsor : s));
+    persist();
+    notify();
 
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("sponsors")
-        .update({
-          name: sponsor.name,
-          description: sponsor.description ?? null,
-          logo_url: sponsor.logoUrl ?? null,
-          website_url: sponsor.websiteUrl ?? null,
-          category: sponsor.category,
-          tier: sponsor.tier,
-          contract_start: sponsor.contractStart,
-          contract_end: sponsor.contractEnd ?? null,
-          is_active: sponsor.isActive,
-          display_order: sponsor.displayOrder,
-        })
-        .eq("id", sponsor.id)
-        .then(({ error }: { error: any }) => {
-          if (error) {
-            console.error("Failed to sync sponsor update to Supabase:", error);
-          }
-        });
-    }
+    return {
+      success: true,
+      message: "Sponsor updated successfully in demo mode.",
+    };
   }
 
-  return { success: true, message: "Sponsor updated successfully." };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { data, error } = await supabase
+      .from("sponsors")
+      .update({
+        name: sponsor.name,
+        description: sponsor.description ?? null,
+        logo_url: sponsor.logoUrl ?? null,
+        website_url: sponsor.websiteUrl ?? null,
+        category: sponsor.category,
+        tier: sponsor.tier,
+        status: sponsor.status,
+        contact_person: sponsor.contactPerson ?? null,
+        email: sponsor.email ?? null,
+        phone: sponsor.phone ?? null,
+        sponsorship_amount: sponsor.sponsorshipAmount ?? null,
+        currency: sponsor.currency,
+        benefits: sponsor.benefits ?? [],
+        contract_start: sponsor.contractStart,
+        contract_end: sponsor.contractEnd ?? null,
+        is_active: sponsor.isActive,
+        display_order: sponsor.displayOrder,
+      })
+      .eq("id", sponsor.id)
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    const savedSponsor: Sponsor = {
+      ...sponsor,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    };
+
+    sponsors = sponsors.map((s) => (s.id === sponsor.id ? savedSponsor : s));
+    persist();
+    notify();
+
+    await logSponsorActivity("updated", savedSponsor);
+
+    return { success: true, message: "Sponsor updated successfully." };
+  } catch (error: any) {
+    console.error("Failed to update sponsor:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to update sponsor in the database.",
+    };
+  }
 }
 
-export function deleteSponsor(id: string) {
+// DELETE SPONSOR
+export async function deleteSponsor(id: string) {
   hydrate();
 
-  const index = sponsors.findIndex((s) => s.id === id);
-  if (index === -1) {
+  const existing = sponsors.find((s) => s.id === id);
+  if (!existing) {
     return { success: false, message: "Sponsor not found" };
   }
 
-  sponsors.splice(index, 1);
-  persist();
-  notify();
+  if (isDemoMode()) {
+    sponsors = sponsors.filter((s) => s.id !== id);
+    persist();
+    notify();
 
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase.from("sponsors").delete().eq("id", id).then(({ error }: { error: any }) => {
-        if (error) {
-          console.error("Failed to sync sponsor delete to Supabase:", error);
-        }
-      });
-    }
+    return {
+      success: true,
+      message: "Sponsor deleted successfully in demo mode.",
+    };
   }
 
-  return { success: true, message: "Sponsor deleted successfully." };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { error } = await supabase.from("sponsors").delete().eq("id", id);
+
+    if (error) throw error;
+
+    sponsors = sponsors.filter((s) => s.id !== id);
+    persist();
+    notify();
+
+    await logSponsorActivity("deleted", existing);
+
+    return { success: true, message: "Sponsor deleted successfully." };
+  } catch (error: any) {
+    console.error("Failed to delete sponsor:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to delete sponsor from the database.",
+    };
+  }
 }
 
 export function updateSponsorStatus(id: string, status: SponsorStatus) {

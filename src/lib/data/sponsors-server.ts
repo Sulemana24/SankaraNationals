@@ -11,10 +11,10 @@ export async function getSponsors(): Promise<Sponsor[]> {
     .order("tier", { ascending: false })
     .order("display_order", { ascending: true });
 
-  /* if (error) {
+  if (error) {
     console.error("Error fetching sponsors:", error);
     return [];
-  } */
+  }
 
   return data || [];
 }

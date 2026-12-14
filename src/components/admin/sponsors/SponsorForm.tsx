@@ -84,7 +84,7 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
     setBenefits((current) => current.filter((_, i) => i !== index));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -119,7 +119,10 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
     const sponsorData = {
       id: `SPN-${Date.now()}`,
       name: name.trim(),
-      slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      slug: name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-"),
       category,
       tier: "bronze" as const,
       status,
@@ -142,13 +145,10 @@ export default function SponsorForm({ mode, sponsor }: SponsorFormProps) {
 
     const result =
       mode === "create"
-        ? addSponsor(sponsorData)
+        ? await addSponsor(sponsorData)
         : sponsor
-          ? updateSponsor({ ...sponsorData, id: sponsor.id })
-          : {
-              success: false,
-              message: "Sponsor information is missing.",
-            };
+          ? await updateSponsor({ ...sponsorData, id: sponsor.id })
+          : { success: false, message: "Sponsor information is missing." };
 
     if (!result.success) {
       setError(result.message);

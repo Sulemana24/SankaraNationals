@@ -116,10 +116,10 @@ export default function ClubsPage() {
     setDeleteModalOpen(true);
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!selectedClub) return;
 
-    const result = deleteClub(selectedClub.id);
+    const result = await deleteClub(selectedClub.id);
 
     if (result.success) {
       setDeleteModalOpen(false);

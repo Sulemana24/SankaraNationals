@@ -167,10 +167,10 @@ export default function SponsorsPage() {
     });
   }, [sponsors, search, categoryFilter, statusFilter]);
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!deleteTarget) return;
 
-    const result = deleteSponsor(deleteTarget.id);
+    const result = await deleteSponsor(deleteTarget.id);
 
     if (!result.success) {
       setError(result.message);

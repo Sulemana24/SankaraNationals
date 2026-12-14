@@ -1,6 +1,6 @@
 "use client";
 
-import {  useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -17,20 +17,18 @@ interface EditClubClientProps {
   clubId: string;
 }
 
-export default function EditClubClient({
-  clubId,
-}: EditClubClientProps) {
+export default function EditClubClient({ clubId }: EditClubClientProps) {
   const router = useRouter();
 
   const clubs = useClubs();
   const isReady = useClubStoreReady();
 
- const club = clubs.find((item) => item.id === clubId);
+  const club = clubs.find((item) => item.id === clubId);
 
-  function handleSubmit(values: Omit<Club, "id">) {
+  async function handleSubmit(values: Omit<Club, "id">) {
     if (!club) return;
 
-    const result = updateClub(club.id, values);
+    const result = await updateClub(club.id, values);
 
     if (!result.success) {
       window.alert(result.message);

@@ -173,7 +173,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("sponsors")
       .select("*", { count: "exact", head: true })
-      .eq("status", "active"),
+      .eq("status", "Active"),
 
     supabase
       .from("players")
@@ -418,14 +418,48 @@ async function getRawActivity(): Promise<RawActivity[]> {
 function getActivityDescription(log: RawActivity): string {
   const details = log.details;
 
+  if (log.entity === "club") {
+    const name = typeof details?.name === "string" ? details.name : "a club";
+    const shortName =
+      typeof details?.short_name === "string" && details.short_name
+        ? ` (${details.short_name})`
+        : "";
+
+    switch (log.action.toLowerCase()) {
+      case "created":
+        return `Added club ${name}${shortName}`;
+      case "updated":
+        return `Updated club ${name}${shortName}`;
+      case "deleted":
+        return `Deleted club ${name}${shortName}`;
+      default:
+        return `${log.action} club ${name}${shortName}`;
+    }
+  }
+
+  if (log.entity === "sponsor") {
+    const name = typeof details?.name === "string" ? details.name : "a sponsor";
+    const category =
+      typeof details?.category === "string" ? ` (${details.category})` : "";
+
+    switch (log.action.toLowerCase()) {
+      case "created":
+        return `Added sponsor ${name}${category}`;
+      case "updated":
+        return `Updated sponsor ${name}${category}`;
+      case "deleted":
+        return `Deleted sponsor ${name}${category}`;
+      default:
+        return `${log.action} sponsor ${name}${category}`;
+    }
+  }
+
+  // existing player handling...
   const firstName =
     typeof details?.first_name === "string" ? details.first_name : "";
-
   const lastName =
     typeof details?.last_name === "string" ? details.last_name : "";
-
   const playerName = `${firstName} ${lastName}`.trim();
-
   const squadNumber =
     typeof details?.squad_number === "number"
       ? ` (#${details.squad_number})`
@@ -437,13 +471,10 @@ function getActivityDescription(log: RawActivity): string {
     switch (log.action.toLowerCase()) {
       case "created":
         return `Added player ${name}${squadNumber}`;
-
       case "deleted":
         return `Deleted player ${name}${squadNumber}`;
-
       case "updated":
         return `Updated player ${name}${squadNumber}`;
-
       default:
         return `${log.action} player ${name}${squadNumber}`;
     }

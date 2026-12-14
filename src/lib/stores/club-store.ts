@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { registeredClubs } from "@/lib/data/clubs";
 import type { Club } from "@/lib/types/club";
 import { getStoresSupabaseClient, isDemoMode } from "./supabase-client";
@@ -12,6 +12,47 @@ type NewClub = Omit<Club, "id">;
 type ClubStoreResult =
   | { success: true; message: string; club: Club }
   | { success: false; message: string };
+
+async function logClubActivity(
+  action: "created" | "updated" | "deleted",
+  club: { id: string; name: string; shortName?: string },
+) {
+  if (isDemoMode()) return;
+
+  const supabase = getStoresSupabaseClient();
+  if (!supabase) return;
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    console.error(
+      "Could not identify user for club activity logging:",
+      userError,
+    );
+    return;
+  }
+
+  const { error } = await supabase.from("activity_logs").insert({
+    user_id: user?.id ?? null,
+    action,
+    entity_type: "club",
+    entity_id: club.id,
+    new_values:
+      action === "deleted"
+        ? null
+        : {
+            name: club.name,
+            short_name: club.shortName ?? null,
+          },
+  });
+
+  if (error) {
+    console.error("Club saved, but activity logging failed:", error);
+  }
+}
 
 let clubs: Club[] = [...registeredClubs];
 let ready = false;
@@ -124,8 +165,8 @@ export function getClubById(id: string) {
   return clubs.find((club) => club.id === id);
 }
 
-// Synchronous API for UI - fires Supabase sync in background
-export function addClub(input: NewClub): ClubStoreResult {
+// ADD CLUB
+export async function addClub(input: NewClub): Promise<ClubStoreResult> {
   initializeClubStore();
 
   const existing = clubs.some(
@@ -140,52 +181,65 @@ export function addClub(input: NewClub): ClubStoreResult {
     };
   }
 
-  const newClub: Club = {
-    ...input,
-    id: `CLB-${Date.now()}`,
-  };
+  if (isDemoMode()) {
+    const newClub: Club = { ...input, id: `CLB-${Date.now()}` };
+    clubs = [...clubs, newClub];
+    saveClubs();
+    notify();
 
-  clubs = [...clubs, newClub];
-  saveClubs();
-  notify();
-
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("teams")
-        .insert({
-          name: input.name,
-          short_name: input.shortName,
-          crest_url: input.crestUrl ?? null,
-          city: input.location ?? null,
-          country: input.region ?? null,
-        })
-        .select()
-        .single()
-        .then(({ data, error }: { data: any; error: any }) => {
-          if (!error && data) {
-            const syncedClub = { ...newClub, id: data.id };
-            clubs = clubs.map((c) => (c.id === newClub.id ? syncedClub : c));
-            saveClubs();
-            notify();
-          }
-        });
-    }
+    return {
+      success: true,
+      message: "Club added successfully in demo mode.",
+      club: newClub,
+    };
   }
 
-  return {
-    success: true,
-    message: "Club added successfully.",
-    club: newClub,
-  };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { data, error } = await supabase
+      .from("teams")
+      .insert({
+        name: input.name,
+        short_name: input.shortName,
+        crest_url: input.crestUrl ?? null,
+        city: input.location ?? null,
+        country: input.region ?? null,
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    const savedClub: Club = { ...input, id: data.id };
+
+    clubs = [...clubs, savedClub];
+    saveClubs();
+    notify();
+
+    await logClubActivity("created", savedClub);
+
+    return {
+      success: true,
+      message: "Club added successfully.",
+      club: savedClub,
+    };
+  } catch (error: any) {
+    console.error("Failed to add club:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to save club to the database.",
+    };
+  }
 }
 
-export function updateClub(
+// UPDATE CLUB
+export async function updateClub(
   id: string,
   updates: Partial<NewClub>,
-): ClubStoreResult {
+): Promise<ClubStoreResult> {
   initializeClubStore();
 
   const existing = clubs.find((club) => club.id === id);
@@ -217,41 +271,58 @@ export function updateClub(
     id,
   };
 
-  clubs = clubs.map((club) => (club.id === id ? updatedClub : club));
+  if (isDemoMode()) {
+    clubs = clubs.map((club) => (club.id === id ? updatedClub : club));
+    saveClubs();
+    notify();
 
-  saveClubs();
-  notify();
-
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("teams")
-        .update({
-          name: updates.name ?? existing.name,
-          short_name: updates.shortName ?? existing.shortName,
-          crest_url: updates.crestUrl ?? existing.crestUrl ?? null,
-          city: updates.location ?? existing.location ?? null,
-          country: updates.region ?? existing.region ?? null,
-        })
-        .eq("id", id)
-        .then(({ error }: { error: any }) => {
-          if (error) {
-            console.error("Failed to sync club update to Supabase:", error);
-          }
-        });
-    }
+    return {
+      success: true,
+      message: "Club updated successfully in demo mode.",
+      club: updatedClub,
+    };
   }
 
-  return {
-    success: true,
-    message: "Club updated successfully.",
-    club: updatedClub,
-  };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { error } = await supabase
+      .from("teams")
+      .update({
+        name: updatedClub.name,
+        short_name: updatedClub.shortName,
+        crest_url: updatedClub.crestUrl ?? null,
+        city: updatedClub.location ?? null,
+        country: updatedClub.region ?? null,
+      })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    clubs = clubs.map((club) => (club.id === id ? updatedClub : club));
+    saveClubs();
+    notify();
+
+    await logClubActivity("updated", updatedClub);
+
+    return {
+      success: true,
+      message: "Club updated successfully.",
+      club: updatedClub,
+    };
+  } catch (error: any) {
+    console.error("Failed to update club:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to update club in the database.",
+    };
+  }
 }
 
-export function deleteClub(id: string) {
+// DELETE CLUB
+export async function deleteClub(id: string): Promise<ClubStoreResult> {
   initializeClubStore();
 
   const existing = clubs.find((club) => club.id === id);
@@ -263,27 +334,43 @@ export function deleteClub(id: string) {
     };
   }
 
-  clubs = clubs.filter((club) => club.id !== id);
+  if (isDemoMode()) {
+    clubs = clubs.filter((club) => club.id !== id);
+    saveClubs();
+    notify();
 
-  saveClubs();
-  notify();
-
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase.from("teams").delete().eq("id", id).then(({ error }: { error: any }) => {
-        if (error) {
-          console.error("Failed to sync club delete to Supabase:", error);
-        }
-      });
-    }
+    return {
+      success: true,
+      message: "Club deleted successfully in demo mode.",
+    };
   }
 
-  return {
-    success: true,
-    message: "Club deleted successfully.",
-  };
+  try {
+    const supabase = getStoresSupabaseClient();
+    if (!supabase) throw new Error("Supabase client is unavailable.");
+
+    const { error } = await supabase.from("teams").delete().eq("id", id);
+
+    if (error) throw error;
+
+    clubs = clubs.filter((club) => club.id !== id);
+    saveClubs();
+    notify();
+
+    await logClubActivity("deleted", existing);
+
+    return {
+      success: true,
+      message: "Club deleted successfully.",
+    };
+  } catch (error: any) {
+    console.error("Failed to delete club:", error);
+
+    return {
+      success: false,
+      message: error.message || "Failed to delete club from the database.",
+    };
+  }
 }
 
 export function resetClubDemoData() {

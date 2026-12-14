@@ -10,8 +10,8 @@ import { addClub } from "@/lib/stores/club-store";
 export default function NewClubPage() {
   const router = useRouter();
 
-  function handleSubmit(club: Parameters<typeof addClub>[0]) {
-    const result = addClub({
+  async function handleSubmit(club: Parameters<typeof addClub>[0]) {
+    const result = await addClub({
       ...club,
       createdAt: new Date().toISOString(),
     });
