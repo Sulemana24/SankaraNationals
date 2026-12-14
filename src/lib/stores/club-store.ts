@@ -342,6 +342,7 @@ export async function deleteClub(id: string): Promise<ClubStoreResult> {
     return {
       success: true,
       message: "Club deleted successfully in demo mode.",
+      club: existing,
     };
   }
 
@@ -362,6 +363,7 @@ export async function deleteClub(id: string): Promise<ClubStoreResult> {
     return {
       success: true,
       message: "Club deleted successfully.",
+      club: existing,
     };
   } catch (error: any) {
     console.error("Failed to delete club:", error);
