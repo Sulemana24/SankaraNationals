@@ -18,7 +18,9 @@ export async function getMembershipCategories(): Promise<MembershipCategory[]> {
   return data || [];
 }
 
-export async function getMembershipCategoryById(id: string): Promise<MembershipCategory | null> {
+export async function getMembershipCategoryById(
+  id: string,
+): Promise<MembershipCategory | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -35,15 +37,19 @@ export async function getMembershipCategoryById(id: string): Promise<MembershipC
   return data;
 }
 
-export async function getUserMemberships(userId: string): Promise<Membership[]> {
+export async function getUserMemberships(
+  userId: string,
+): Promise<Membership[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("memberships")
-    .select(`
+    .select(
+      `
       *,
       category:membership_categories(*)
-    `)
+    `,
+    )
     .eq("user_id", userId)
     .order("application_date", { ascending: false });
 
@@ -55,15 +61,19 @@ export async function getUserMemberships(userId: string): Promise<Membership[]> 
   return data || [];
 }
 
-export async function getMembershipById(id: string): Promise<Membership | null> {
+export async function getMembershipById(
+  id: string,
+): Promise<Membership | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("memberships")
-    .select(`
+    .select(
+      `
       *,
       category:membership_categories(*)
-    `)
+    `,
+    )
     .eq("id", id)
     .single();
 
@@ -77,9 +87,18 @@ export async function getMembershipById(id: string): Promise<Membership | null> 
 
 export async function createMembership(
   userId: string,
-  categoryId: string
+  categoryId: string,
 ): Promise<{ success: boolean; membership?: Membership; message: string }> {
   const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  console.log("Membership userId:", userId);
+  console.log("Authenticated user:", user?.id);
+  console.log("Auth error:", authError);
 
   const { data, error } = await supabase
     .from("memberships")
@@ -92,9 +111,24 @@ export async function createMembership(
     .single();
 
   if (error) {
-    console.error("Error creating membership:", error);
-    return { success: false, message: "Failed to create membership application" };
+    console.error("Membership insertion failed:", {
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint,
+    });
+
+    return {
+      success: false,
+      message: error.message,
+    };
   }
 
-  return { success: true, membership: data, message: "Membership application submitted successfully" };
+  console.log("Membership successfully created:", data);
+
+  return {
+    success: true,
+    membership: data,
+    message: "Membership application submitted successfully",
+  };
 }

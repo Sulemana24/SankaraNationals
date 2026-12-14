@@ -1,4 +1,3 @@
-import { cacheLife } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getUpcomingMatches, getRecentResults } from "./matches-server";
 
@@ -37,17 +36,81 @@ export interface TopScorer {
 }
 
 export interface Activity {
-  id: number;
+  id: string;
   action: string;
   entity: string;
+  description: string;
   time: string;
   user: string;
+}
+
+export interface DashboardMetrics {
+  totalPlayers: number;
+  firstTeam: number;
+  upcomingMatches: number;
+  matchesPlayed: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsScored: number;
+  newsArticles: number;
+  pendingMemberships: number;
+  activeSponsors: number;
+  academyPlayers: number;
+}
+
+export type DashboardMetricKey = keyof DashboardMetrics;
+
+export interface DashboardStatChange {
+  change: string;
+  changeType: "increase" | "decrease" | "neutral";
+}
+
+export interface DashboardStats extends DashboardMetrics {
+  changes: Record<DashboardMetricKey, DashboardStatChange>;
+  comparisonLabel: string;
+}
+
+function getMonthStart(date: Date): string {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function getPreviousMonthStart(date: Date): string {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function calculateChange(
+  current: number,
+  previous: number | null,
+): DashboardStatChange {
+  if (previous === null) {
+    return {
+      change: "—",
+      changeType: "neutral",
+    };
+  }
+
+  const difference = current - previous;
+
+  return {
+    change:
+      difference > 0
+        ? `+${difference}`
+        : difference < 0
+          ? `${difference}`
+          : "0",
+    changeType:
+      difference > 0 ? "increase" : difference < 0 ? "decrease" : "neutral",
+  };
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   const supabase = await createClient();
 
-  // Each count is an independent query; Promise.all runs them in parallel.
   const [
     { count: totalPlayers },
     { count: firstTeam },
@@ -119,17 +182,20 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       .eq("is_academy", true),
   ]);
 
-  // Goals are summed from match scores, not counted as rows.
-  const { data: goalRows } = await supabase
+  const { data: goalRows, error: goalsError } = await supabase
     .from("matches")
     .select("home_score, away_score");
 
+  if (goalsError) {
+    console.error("Failed to fetch dashboard goals:", goalsError);
+  }
+
   const goalsScoredTotal = (goalRows ?? []).reduce(
-    (sum, r) => sum + (r.home_score ?? 0) + (r.away_score ?? 0),
+    (sum, match) => sum + (match.home_score ?? 0) + (match.away_score ?? 0),
     0,
   );
 
-  return {
+  const currentStats: DashboardMetrics = {
     totalPlayers: totalPlayers ?? 0,
     firstTeam: firstTeam ?? 0,
     upcomingMatches: upcomingMatches ?? 0,
@@ -142,6 +208,93 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     pendingMemberships: pendingMemberships ?? 0,
     activeSponsors: activeSponsors ?? 0,
     academyPlayers: academyPlayers ?? 0,
+  };
+
+  // Use UTC dates consistently with the snapshot table.
+  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const currentMonthStart = getMonthStart(now);
+  const previousMonthStart = getPreviousMonthStart(now);
+
+  // Map TypeScript metric names to Supabase column names.
+  const snapshot = {
+    snapshot_date: today,
+    total_players: currentStats.totalPlayers,
+    first_team: currentStats.firstTeam,
+    upcoming_matches: currentStats.upcomingMatches,
+    matches_played: currentStats.matchesPlayed,
+    wins: currentStats.wins,
+    draws: currentStats.draws,
+    losses: currentStats.losses,
+    goals_scored: currentStats.goalsScored,
+    news_articles: currentStats.newsArticles,
+    pending_memberships: currentStats.pendingMemberships,
+    active_sponsors: currentStats.activeSponsors,
+    academy_players: currentStats.academyPlayers,
+  };
+
+  // Save or refresh today's snapshot.
+  const { error: snapshotError } = await supabase
+    .from("dashboard_stats_history")
+    .upsert(snapshot, {
+      onConflict: "snapshot_date",
+    });
+
+  if (snapshotError) {
+    console.error("Failed to save dashboard statistics snapshot:", {
+      message: snapshotError.message,
+      code: snapshotError.code,
+      details: snapshotError.details,
+      hint: snapshotError.hint,
+    });
+  }
+
+  // Get the latest available snapshot from the previous calendar month.
+  const { data: previousSnapshot, error: historyError } = await supabase
+    .from("dashboard_stats_history")
+    .select("*")
+    .gte("snapshot_date", previousMonthStart)
+    .lt("snapshot_date", currentMonthStart)
+    .order("snapshot_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (historyError) {
+    console.error(
+      "Failed to fetch dashboard statistics history:",
+      historyError,
+    );
+  }
+
+  const metricKeys: DashboardMetricKey[] = [
+    "totalPlayers",
+    "firstTeam",
+    "upcomingMatches",
+    "matchesPlayed",
+    "wins",
+    "draws",
+    "losses",
+    "goalsScored",
+    "newsArticles",
+    "pendingMemberships",
+    "activeSponsors",
+    "academyPlayers",
+  ];
+
+  const changes = Object.fromEntries(
+    metricKeys.map((key) => [
+      key,
+      calculateChange(
+        currentStats[key],
+        previousSnapshot ? Number(previousSnapshot[key] ?? 0) : null,
+      ),
+    ]),
+  ) as Record<DashboardMetricKey, DashboardStatChange>;
+
+  return {
+    ...currentStats,
+    changes,
+    comparisonLabel: previousSnapshot ? "vs last month" : "Building history",
   };
 }
 
@@ -201,36 +354,102 @@ export async function getTopScorers(): Promise<TopScorer[]> {
 }
 
 interface RawActivity {
-  id: number;
+  id: string;
   action: string;
   entity: string;
   createdAt: string;
   user: string;
+  details: Record<string, unknown> | null;
 }
 
 async function getRawActivity(): Promise<RawActivity[]> {
   const supabase = await createClient();
 
-  const { data } = await supabase
+  const { data: logs, error: logsError } = await supabase
     .from("activity_logs")
     .select(
-      `
-      *,
-      user:profiles(full_name)
-    `,
+      "id, user_id, action, entity_type, created_at, old_values, new_values",
     )
     .order("created_at", { ascending: false })
-    .limit(6);
+    .limit(10);
 
-  if (!data) return [];
+  if (logsError) {
+    console.error("Failed to fetch activity logs:", logsError);
+    return [];
+  }
 
-  return data.map((log) => ({
+  if (!logs?.length) return [];
+
+  const userIds = [
+    ...new Set(
+      logs.map((log) => log.user_id).filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  const profileMap = new Map<string, string>();
+
+  if (userIds.length > 0) {
+    const { data: profiles, error } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .in("id", userIds);
+
+    if (error) {
+      console.error("Failed to fetch activity profiles:", error);
+    } else {
+      profiles?.forEach((profile) => {
+        profileMap.set(profile.id, profile.email || "Admin");
+      });
+    }
+  }
+
+  return logs.map((log) => ({
     id: log.id,
     action: log.action,
     entity: log.entity_type,
     createdAt: log.created_at,
-    user: log.user?.full_name || "System",
+    user: log.user_id ? profileMap.get(log.user_id) || "Admin" : "System",
+    details: (log.action === "deleted"
+      ? log.old_values
+      : log.new_values) as Record<string, unknown> | null,
   }));
+}
+
+function getActivityDescription(log: RawActivity): string {
+  const details = log.details;
+
+  const firstName =
+    typeof details?.first_name === "string" ? details.first_name : "";
+
+  const lastName =
+    typeof details?.last_name === "string" ? details.last_name : "";
+
+  const playerName = `${firstName} ${lastName}`.trim();
+
+  const squadNumber =
+    typeof details?.squad_number === "number"
+      ? ` (#${details.squad_number})`
+      : "";
+
+  if (log.entity === "player") {
+    const name = playerName || "a player";
+
+    switch (log.action.toLowerCase()) {
+      case "created":
+        return `Added player ${name}${squadNumber}`;
+
+      case "deleted":
+        return `Deleted player ${name}${squadNumber}`;
+
+      case "updated":
+        return `Updated player ${name}${squadNumber}`;
+
+      default:
+        return `${log.action} player ${name}${squadNumber}`;
+    }
+  }
+
+  return `${log.action} ${log.entity.replaceAll("_", " ")}`;
 }
 
 async function getFormattedActivity(raw: RawActivity[]): Promise<Activity[]> {
@@ -240,6 +459,7 @@ async function getFormattedActivity(raw: RawActivity[]): Promise<Activity[]> {
     id: log.id,
     action: log.action,
     entity: log.entity,
+    description: getActivityDescription(log),
     time: formatRelativeTime(log.createdAt, now),
     user: log.user,
   }));

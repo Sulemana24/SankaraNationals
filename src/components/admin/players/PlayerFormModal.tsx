@@ -218,7 +218,8 @@ export default function PlayerFormModal({
                   <option value="Active">Active</option>
                   <option value="Injured">Injured</option>
                   <option value="Suspended">Suspended</option>
-                  <option value="Inactive">Inactive</option>
+                  <option value="Transferred">Transferred</option>
+                  <option value="Loaned">Loaned</option>
                 </select>
               </div>
             </div>

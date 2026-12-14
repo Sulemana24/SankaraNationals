@@ -21,15 +21,20 @@ export default function EditPlayerClient({ playerId }: EditPlayerClientProps) {
 
   const player = players.find((item) => item.id === playerId);
 
-  function handleSave(updatedPlayer: Player) {
-    const result = updatePlayer(updatedPlayer);
+  async function handleSave(updatedPlayer: Player) {
+    const result = await updatePlayer(updatedPlayer);
 
     if (!result.success) {
-      window.alert(result.message);
-      return;
+      throw new Error(result.message);
     }
 
-    router.push(`/admin/players/${updatedPlayer.id}`);
+    if (!result.player) {
+      throw new Error(
+        "Player was updated, but the returned record is missing.",
+      );
+    }
+
+    router.push(`/admin/players/${result.player.id}`);
   }
 
   if (!isReady) {

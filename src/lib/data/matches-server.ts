@@ -111,11 +111,6 @@ export async function getMatchesWithRelations(
 
   const { data, error } = await query;
 
-  /* if (error) {
-    console.error("Error fetching matches with relations:", error);
-    return [];
-  } */
-
   return data || [];
 }
 

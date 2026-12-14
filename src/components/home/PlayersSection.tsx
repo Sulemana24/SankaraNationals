@@ -38,9 +38,12 @@ export function PlayersSection({ players }: PlayersSectionProps) {
             </h2>
           </div>
 
-          <PrimaryLink href="/players" variant="outline" size="sm">
+          <Link
+            href="/players"
+            className="group inline-flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-md text-white px-6 text-xs font-black uppercase tracking-[0.1em]  transition-colors duration-200 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          >
             Full Squad <ArrowRight className="h-4 w-4" />
-          </PrimaryLink>
+          </Link>
         </div>
 
         {/* Player cards */}

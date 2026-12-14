@@ -17,6 +17,7 @@ interface Stat {
   change: string;
   changeType: "increase" | "decrease" | "neutral";
   iconName: string;
+  comparisonLabel: string;
 }
 
 interface Match {
@@ -107,87 +108,87 @@ async function DashboardStats() {
     {
       name: "Total Players",
       value: stats.totalPlayers.toString(),
-      change: "+3",
-      changeType: "increase",
+      ...stats.changes.totalPlayers,
       iconName: "Users",
+      comparisonLabel: stats.comparisonLabel,
     },
-    {
+    /*   {
       name: "First Team",
       value: stats.firstTeam.toString(),
-      change: "0",
-      changeType: "neutral",
+      ...stats.changes.firstTeam,
       iconName: "Award",
-    },
+      comparisonLabel: stats.comparisonLabel,
+    }, */
     {
       name: "Upcoming Matches",
       value: stats.upcomingMatches.toString(),
-      change: "-2",
-      changeType: "decrease",
+      ...stats.changes.upcomingMatches,
       iconName: "Calendar",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Matches Played",
       value: stats.matchesPlayed.toString(),
-      change: "+5",
-      changeType: "increase",
+      ...stats.changes.matchesPlayed,
       iconName: "Trophy",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Wins",
       value: stats.wins.toString(),
-      change: "+4",
-      changeType: "increase",
+      ...stats.changes.wins,
       iconName: "TrendingUp",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Draws",
       value: stats.draws.toString(),
-      change: "+1",
-      changeType: "increase",
+      ...stats.changes.draws,
       iconName: "Target",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Losses",
       value: stats.losses.toString(),
-      change: "0",
-      changeType: "neutral",
+      ...stats.changes.losses,
       iconName: "TrendingDown",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Goals Scored",
       value: stats.goalsScored.toString(),
-      change: "+12",
-      changeType: "increase",
+      ...stats.changes.goalsScored,
       iconName: "Award",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "News Articles",
       value: stats.newsArticles.toString(),
-      change: "+8",
-      changeType: "increase",
+      ...stats.changes.newsArticles,
       iconName: "Newspaper",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Pending Memberships",
       value: stats.pendingMemberships.toString(),
-      change: "+5",
-      changeType: "increase",
+      ...stats.changes.pendingMemberships,
       iconName: "User",
+      comparisonLabel: stats.comparisonLabel,
     },
     {
       name: "Active Sponsors",
       value: stats.activeSponsors.toString(),
-      change: "+2",
-      changeType: "increase",
+      ...stats.changes.activeSponsors,
       iconName: "Shield",
+      comparisonLabel: stats.comparisonLabel,
     },
-    {
+    /*  {
       name: "Academy Players",
       value: stats.academyPlayers.toString(),
-      change: "+10",
-      changeType: "increase",
+      ...stats.changes.academyPlayers,
       iconName: "Users",
-    },
+      comparisonLabel: stats.comparisonLabel,
+    }, */
   ];
 
   return (
@@ -314,14 +315,12 @@ async function DashboardActivity() {
             <div className="min-w-0 flex-1">
               <p className="text-sm leading-6 text-slate-700">
                 <span className="font-semibold text-slate-900">
-                  {activity.user}
-                </span>{" "}
-                {activity.action.toLowerCase()}{" "}
-                <span className="font-semibold text-[#02167f]">
-                  {activity.entity}
+                  {activity.description}
                 </span>
               </p>
-              <p className="mt-1 text-xs text-slate-400">{activity.time}</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {activity.time} · By {activity.user}
+              </p>
             </div>
           </div>
         ))}

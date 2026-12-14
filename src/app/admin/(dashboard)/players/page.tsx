@@ -32,7 +32,8 @@ const statusStyles: Record<PlayerStatus, string> = {
   Active: "bg-emerald-50 text-emerald-700",
   Injured: "bg-amber-50 text-amber-700",
   Suspended: "bg-red-50 text-red-700",
-  Inactive: "bg-slate-100 text-slate-600",
+  Transferred: "bg-blue-50 text-blue-700",
+  Loaned: "bg-purple-50 text-purple-700",
 };
 
 const positions = [
@@ -43,7 +44,14 @@ const positions = [
   "Forward",
 ];
 
-const statuses = ["All Statuses", "Active", "Injured", "Suspended", "Inactive"];
+const statuses = [
+  "All Statuses",
+  "Active",
+  "Injured",
+  "Suspended",
+  "Transferred",
+  "Loaned",
+];
 
 function PlayerAvatar({ player }: { player: Player }) {
   const initials = `${player.firstName?.charAt(0) ?? ""}${player.lastName?.charAt(0) ?? ""}`;
@@ -67,7 +75,7 @@ function StatusBadge({ status }: { status: PlayerStatus }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        statusStyles[status] ?? statusStyles.Inactive
+        statusStyles[status] ?? statusStyles.Active
       }`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -177,13 +185,12 @@ export default function PlayersPage() {
     router.push(`/admin/players/${player.id}/edit`);
   };
 
-  const togglePlayerStatus = (player: Player) => {
-    const nextStatus: PlayerStatus =
-      player.status === "Active" ? "Inactive" : "Active";
+  const togglePlayerStatus = async (player: Player) => {
+    const isActive = player.availability !== "Unavailable";
 
-    const result = updatePlayer({
+    const result = await updatePlayer({
       ...player,
-      status: nextStatus,
+      availability: isActive ? "Unavailable" : "Available",
     });
 
     if (!result.success) {
@@ -193,8 +200,8 @@ export default function PlayersPage() {
     setOpenMenu(null);
   };
 
-  const confirmDelete = (id: string) => {
-    const result = removePlayer(id);
+  const confirmDelete = async (id: string) => {
+    const result = await removePlayer(id);
 
     if (!result.success) {
       window.alert(result.message);
@@ -582,9 +589,9 @@ export default function PlayersPage() {
                               onClick={() => togglePlayerStatus(player)}
                               className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                             >
-                              {player.status === "Active"
-                                ? "Deactivate player"
-                                : "Activate player"}
+                              {player.availability === "Unavailable"
+                                ? "Activate player"
+                                : "Deactivate player"}
                             </button>
 
                             <button
@@ -679,7 +686,9 @@ export default function PlayersPage() {
                   onClick={() => togglePlayerStatus(player)}
                   className="flex-1 rounded-lg border border-slate-200 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  {player.status === "Active" ? "Deactivate" : "Activate"}
+                  {player.availability === "Unavailable"
+                    ? "Activate"
+                    : "Deactivate"}
                 </button>
 
                 <button

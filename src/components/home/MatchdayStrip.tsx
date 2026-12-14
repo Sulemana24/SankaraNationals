@@ -11,13 +11,23 @@ import {
   Ticket,
   ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+
 import { formatDate, formatTime } from "@/lib/utils";
 
 interface NextMatch {
   id: string;
-  homeTeam: { name: string; shortName: string; crestUrl: string | null; primaryColor: string };
-  awayTeam: { name: string; shortName: string; crestUrl: string | null; primaryColor: string };
+  homeTeam: {
+    name: string;
+    shortName: string;
+    crestUrl: string | null;
+    primaryColor: string;
+  };
+  awayTeam: {
+    name: string;
+    shortName: string;
+    crestUrl: string | null;
+    primaryColor: string;
+  };
   competition: { name: string; shortName: string };
   matchDate: string;
   kickoffTime: string;

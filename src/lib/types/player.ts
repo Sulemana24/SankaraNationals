@@ -1,4 +1,9 @@
-export type PlayerStatus = "Active" | "Injured" | "Suspended" | "Inactive";
+export type PlayerStatus =
+  | "Active"
+  | "Injured"
+  | "Suspended"
+  | "Transferred"
+  | "Loaned";
 
 export type PlayerPosition =
   | "Goalkeeper"
@@ -47,6 +52,7 @@ export interface Player {
   status: PlayerStatus;
   availability?: PlayerAvailability;
   availabilityNotes?: string;
+  medicalNotes?: string;
   expectedReturnDate?: string;
 
   joinedDate: string;

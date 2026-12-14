@@ -23,7 +23,7 @@ type PlayerFormValues = Omit<Player, "id">;
 
 interface PlayerFormProps {
   initialPlayer?: Player;
-  onSubmit: (player: Player) => void;
+  onSubmit: (player: Player) => Promise<void> | void;
   submitLabel?: string;
 }
 
@@ -60,6 +60,8 @@ function createEmptyForm(): PlayerFormValues {
     bio: "",
     contractStart: "",
     contractEnd: "",
+    medicalNotes: "",
+    contractStatus: "No Contract",
     registrationStatus: "Pending",
     previousClubs: [],
     seasonStats: [],
@@ -69,17 +71,12 @@ function createEmptyForm(): PlayerFormValues {
 function getAvailabilityFromStatus(status: PlayerStatus): PlayerAvailability {
   if (status === "Injured") return "Injured";
   if (status === "Suspended") return "Suspended";
-  if (status === "Inactive") return "Unavailable";
-  return "Available";
-}
 
-function getStatusFromAvailability(
-  availability: PlayerAvailability,
-): PlayerStatus {
-  if (availability === "Injured") return "Injured";
-  if (availability === "Suspended") return "Suspended";
-  if (availability === "Unavailable") return "Inactive";
-  return "Active";
+  if (status === "Transferred" || status === "Loaned") {
+    return "Unavailable";
+  }
+
+  return "Available";
 }
 
 export default function PlayerForm({
@@ -132,7 +129,6 @@ export default function PlayerForm({
     setForm((current) => ({
       ...current,
       availability,
-      status: getStatusFromAvailability(availability),
     }));
   }
 
@@ -213,12 +209,34 @@ export default function PlayerForm({
       return "First name and last name are required.";
     }
 
+    if (!form.nationality.trim()) {
+      return "Nationality is required.";
+    }
+
+    if (!form.dateOfBirth) {
+      return "Date of birth is required.";
+    }
+
     if (
       !Number.isInteger(Number(form.squadNumber)) ||
       Number(form.squadNumber) < 1 ||
       Number(form.squadNumber) > 99
     ) {
       return "Squad number must be between 1 and 99.";
+    }
+
+    if (
+      form.height !== "" &&
+      (!Number.isInteger(Number(form.height)) || Number(form.height) < 0)
+    ) {
+      return "Height must be a valid whole number in centimetres.";
+    }
+
+    if (
+      form.weight !== "" &&
+      (!Number.isInteger(Number(form.weight)) || Number(form.weight) < 0)
+    ) {
+      return "Weight must be a valid whole number in kilograms.";
     }
 
     if (
@@ -242,10 +260,33 @@ export default function PlayerForm({
       return "Statistics cannot contain negative numbers.";
     }
 
+    for (const stat of form.seasonStats ?? []) {
+      if (!stat.season.trim()) {
+        return "Please enter a season for every season statistics record.";
+      }
+
+      const stats = [
+        stat.appearances,
+        stat.goals,
+        stat.assists,
+        stat.yellowCards,
+        stat.redCards,
+        stat.minutesPlayed,
+      ];
+
+      if (
+        stats.some(
+          (value) => !Number.isInteger(Number(value)) || Number(value) < 0,
+        )
+      ) {
+        return `Invalid statistics found for season ${stat.season}.`;
+      }
+    }
+
     return "";
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const validationError = validateForm();
@@ -291,8 +332,17 @@ export default function PlayerForm({
       })),
     };
 
-    onSubmit(player);
-    setIsSaving(false);
+    try {
+      await onSubmit(player);
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save player. Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -417,8 +467,9 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Nationality
+            Nationality *
             <input
+              required
               value={form.nationality}
               onChange={(e) => update("nationality", e.target.value)}
               className={inputClass}
@@ -427,7 +478,7 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Date of Birth
+            Date of Birth *
             <input
               type="date"
               value={form.dateOfBirth}
@@ -437,8 +488,9 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Preferred Foot
+            Preferred Foot *
             <select
+              required
               value={form.preferredFoot}
               onChange={(e) =>
                 update(
@@ -455,8 +507,9 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Height (cm)
+            Height (cm) *
             <input
+              required
               type="number"
               min="0"
               value={form.height}
@@ -472,8 +525,9 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Weight (kg)
+            Weight (kg) *
             <input
+              required
               type="number"
               min="0"
               value={form.weight}
@@ -489,8 +543,9 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Date Joined
+            Date Joined *
             <input
+              required
               type="date"
               value={form.joinedDate}
               onChange={(e) => update("joinedDate", e.target.value)}
@@ -555,7 +610,8 @@ export default function PlayerForm({
               <option value="Active">Active</option>
               <option value="Injured">Injured</option>
               <option value="Suspended">Suspended</option>
-              <option value="Inactive">Inactive</option>
+              <option value="Transferred">Transferred</option>
+              <option value="Loaned">Loaned</option>
             </select>
           </label>
 
@@ -614,6 +670,16 @@ export default function PlayerForm({
             placeholder="Add injury details, suspension information or availability notes..."
           />
         </label>
+        <label className={`${labelClass} mt-5 block`}>
+          Medical Notes
+          <textarea
+            rows={3}
+            value={form.medicalNotes ?? ""}
+            onChange={(e) => update("medicalNotes", e.target.value)}
+            className={inputClass}
+            placeholder="Record relevant medical information..."
+          />
+        </label>
       </section>
 
       {/* Contract */}
@@ -624,7 +690,7 @@ export default function PlayerForm({
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <label className={labelClass}>
-            Contract Start Date
+            Contract Start Date *
             <input
               type="date"
               value={form.contractStart ?? ""}
@@ -634,13 +700,32 @@ export default function PlayerForm({
           </label>
 
           <label className={labelClass}>
-            Contract End Date
+            Contract End Date *
             <input
               type="date"
               value={form.contractEnd ?? ""}
               onChange={(e) => update("contractEnd", e.target.value)}
               className={inputClass}
             />
+          </label>
+
+          <label className={labelClass}>
+            Contract Status
+            <select
+              value={form.contractStatus ?? "No Contract"}
+              onChange={(e) =>
+                update(
+                  "contractStatus",
+                  e.target.value as Player["contractStatus"],
+                )
+              }
+              className={inputClass}
+            >
+              <option value="No Contract">No Contract</option>
+              <option value="Active">Active</option>
+              <option value="Expiring">Expiring</option>
+              <option value="Expired">Expired</option>
+            </select>
           </label>
         </div>
       </section>

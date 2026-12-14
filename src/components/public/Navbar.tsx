@@ -683,7 +683,7 @@ function NavbarInner() {
 }
 
 /* ============================================================
-   NAVBAR EXPORT — Suspense boundary around usePathname()
+  NAVBAR EXPORT — Suspense boundary around usePathname()
 ============================================================ */
 
 export function Navbar() {

@@ -264,7 +264,7 @@ export async function Footer() {
                 rel="noopener noreferrer"
                 className="text-[#ffd014] transition-colors hover:text-white"
               >
-                Iddrisu Sulemana
+                Iddrisu Sulemana Bindawdi
               </a>
               .
             </p>

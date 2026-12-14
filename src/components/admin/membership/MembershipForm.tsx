@@ -52,6 +52,17 @@ const inputClass =
 
 const labelClass = "mb-2 block text-sm font-semibold text-gray-700";
 
+function formatDateForInput(date?: string | null): string {
+  if (!date) return "";
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  // Preserve the calendar date from the database value.
+  return date.slice(0, 10);
+}
+
 export default function MembershipForm({
   membership,
   mode,
@@ -61,7 +72,7 @@ export default function MembershipForm({
   const [form, setForm] = useState({
     firstName: membership?.firstName ?? "",
     lastName: membership?.lastName ?? "",
-    dateOfBirth: membership?.dateOfBirth ?? "",
+    dateOfBirth: formatDateForInput(membership?.dateOfBirth),
     gender: membership?.gender ?? "Male",
     email: membership?.email ?? "",
     phone: membership?.phone ?? "",
@@ -73,8 +84,10 @@ export default function MembershipForm({
     paymentStatus: membership?.paymentStatus ?? "Pending",
     membershipFee: membership?.membershipFee ?? 150,
     amountPaid: membership?.amountPaid ?? 0,
-    startDate: membership?.startDate ?? new Date().toISOString().split("T")[0],
-    expiryDate: membership?.expiryDate ?? "",
+    startDate:
+      formatDateForInput(membership?.startDate) ||
+      new Date().toISOString().split("T")[0],
+    expiryDate: formatDateForInput(membership?.expiryDate),
     photoUrl: membership?.photoUrl ?? "",
     notes: membership?.notes ?? "",
   });
@@ -89,7 +102,7 @@ export default function MembershipForm({
     }));
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -141,8 +154,8 @@ export default function MembershipForm({
 
     const result =
       mode === "edit" && membership
-        ? updateMembership(membership.id, payload)
-        : addMembership(payload);
+        ? await updateMembership(membership.id, payload)
+        : await addMembership(payload);
 
     if (!result.success) {
       setError(result.message);

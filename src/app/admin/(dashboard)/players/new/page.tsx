@@ -8,15 +8,20 @@ import type { Player } from "@/lib/types/player";
 export default function NewPlayerPage() {
   const router = useRouter();
 
-  function handleSave(player: Player) {
-    const result = addPlayer(player);
+  async function handleSave(player: Player) {
+    const result = await addPlayer(player);
 
     if (!result.success) {
-      window.alert(result.message);
-      return;
+      throw new Error(result.message);
     }
 
-    router.push(`/admin/players/${player.id}`);
+    if (!result.player) {
+      throw new Error(
+        "Player was created, but the returned player record is missing.",
+      );
+    }
+
+    router.push(`/admin/players/${result.player.id}`);
   }
 
   return (

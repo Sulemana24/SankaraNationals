@@ -34,8 +34,19 @@ import type {
 const inputClass =
   "rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-[#02167f]";
 
-function formatDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+function formatDate(date?: string | null) {
+  if (!date || date === "null" || date.trim() === "") {
+    return "Not provided";
+  }
+
+  const datePart = date.slice(0, 10);
+  const parsedDate = new Date(`${datePart}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not provided";
+  }
+
+  return parsedDate.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

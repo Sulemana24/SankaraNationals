@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {  useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -69,10 +69,18 @@ function PaymentBadge({ status }: { status: MembershipPaymentStatus }) {
   );
 }
 
-function formatDate(date?: string) {
-  if (!date) return "Not provided";
+function formatDate(date?: string | null) {
+  if (!date || date === "null" || date.trim() === "") {
+    return "Not provided";
+  }
 
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+  const parsedDate = new Date(date.includes("T") ? date : `${date}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not provided";
+  }
+
+  return parsedDate.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -192,28 +200,40 @@ export default function MembershipDetailsClient({
     membership.membershipFee - membership.amountPaid,
   );
 
-  function handleConfirm() {
-    if (popup === "delete") {
-      const result = deleteMembership(id);
+  async function handleConfirm() {
+    if (!popup) return;
 
-      if (result.success) {
-        router.push("/admin/membership");
-      }
+    let result;
+
+    switch (popup) {
+      case "delete":
+        result = await deleteMembership(id);
+        break;
+
+      case "suspend":
+        result = await suspendMembership(id);
+        break;
+
+      case "activate":
+        result = await activateMembership(id);
+        break;
+
+      case "renew":
+        result = await renewMembership(id);
+        break;
     }
 
-    if (popup === "suspend") {
-      suspendMembership(id);
-    }
-
-    if (popup === "activate") {
-      activateMembership(id);
-    }
-
-    if (popup === "renew") {
-      renewMembership(id);
+    if (!result.success) {
+      window.alert(result.message || "The membership action failed.");
+      return;
     }
 
     setPopup(null);
+
+    if (popup === "delete") {
+      router.push("/admin/membership");
+      router.refresh();
+    }
   }
 
   const popupDetails = {

@@ -178,7 +178,8 @@ export const initialPlayers: Player[] = [
     appearances: 8,
     goals: 1,
     assists: 2,
-    status: "Inactive",
+    status: "Active",
+    availability: "Unavailable",
     joinedDate: "2024-08-01",
   },
 ];

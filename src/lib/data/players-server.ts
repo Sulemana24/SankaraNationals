@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Player } from "@/lib/supabase/types";
+import type { Player, PlayerStatistics } from "@/lib/supabase/types";
 
 export async function getPlayers(): Promise<Player[]> {
   const supabase = await createClient();
@@ -81,15 +81,40 @@ export async function getFeaturedPlayers(limit = 6): Promise<Player[]> {
     .order("appearances", { ascending: false })
     .limit(limit);
 
-  /* if (error) {
-    console.error("Error fetching featured players:", {
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code,
-    });
+  if (error) {
+    console.error("Error fetching featured players:", error);
     return [];
-  } */
+  }
+
+  return data || [];
+}
+
+export interface PlayerSeasonStatRow extends PlayerStatistics {
+  season: { name: string } | null;
+  competition: { name: string; short_name: string } | null;
+}
+
+export async function getPlayerStatistics(
+  playerId: string,
+): Promise<PlayerSeasonStatRow[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("player_statistics")
+    .select(
+      `
+      *,
+      season:seasons(name),
+      competition:competitions(name, short_name)
+    `,
+    )
+    .eq("player_id", playerId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching player statistics:", error);
+    return [];
+  }
 
   return data || [];
 }

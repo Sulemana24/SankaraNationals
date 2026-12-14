@@ -33,7 +33,8 @@ interface Stat {
   value: string;
   change: string;
   changeType: "increase" | "decrease" | "neutral";
-  iconName: string; // <-- updated to match page.tsx
+  iconName: string;
+  comparisonLabel: string;
 }
 
 export default function StatCard({
@@ -79,7 +80,9 @@ export default function StatCard({
                     : "→"}{" "}
                 {stat.change}
               </span>
-              <span className="text-[11px] text-slate-400">vs last month</span>
+              <span className="text-[11px] text-slate-400">
+                {stat.comparisonLabel}
+              </span>
             </div>
           </div>
 
