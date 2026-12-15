@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import MatchForm from "@/components/admin/matches/MatchForm";
 import { addMatch } from "@/lib/stores/match-store";
@@ -7,16 +8,17 @@ import type { Match } from "@/lib/types/match";
 
 export default function NewFixturePage() {
   const router = useRouter();
+  const [saving, setSaving] = useState(false);
 
-  function handleSave(match: Match) {
-    const result = addMatch(match);
+  async function handleSave(match: Match) {
+    const result = await addMatch(match);
 
     if (!result.success || !result.match) {
       window.alert(result.message);
       return;
     }
 
-    router.push(`/admin/fixtures`);
+    router.push("/admin/fixtures");
   }
 
   return (

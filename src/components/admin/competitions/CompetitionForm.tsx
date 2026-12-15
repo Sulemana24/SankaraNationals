@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Shield, Trophy, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Loader2,
+  Shield,
+  Trophy,
+  Users,
+} from "lucide-react";
 
 import type {
   Competition,
@@ -15,7 +22,7 @@ import { useClubs, useClubStoreReady } from "@/lib/stores/club-store";
 
 interface CompetitionFormProps {
   initialCompetition?: Competition;
-  onSubmit: (competition: Competition) => void;
+  onSubmit: (competition: Competition) => Promise<void> | void;
   submitLabel?: string;
 }
 
@@ -76,6 +83,7 @@ export default function CompetitionForm({
   const clubsReady = useClubStoreReady();
   const [form, setForm] = useState(() => getInitialValues(initialCompetition));
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentSeason =
     form.seasons.find((season) => season.id === form.currentSeasonId) ??
@@ -119,8 +127,11 @@ export default function CompetitionForm({
     }));
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (isSubmitting) return;
+
     setError("");
 
     if (!form.name.trim()) {
@@ -166,8 +177,8 @@ export default function CompetitionForm({
       setError("Select at least two registered clubs.");
       return;
     }
-    const now = new Date().toISOString();
 
+    const now = new Date().toISOString();
     const seasonId = currentSeason.id || createSeasonId();
 
     const seasons = form.seasons.map((season) =>
@@ -201,7 +212,14 @@ export default function CompetitionForm({
       updatedAt: now,
     };
 
-    onSubmit(competition);
+    setIsSubmitting(true);
+    try {
+      await onSubmit(competition);
+    } finally {
+      // Keep spinning if navigation happens; if onSubmit throws or returns
+      // without navigating, make sure the button becomes usable again.
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -212,7 +230,11 @@ export default function CompetitionForm({
       <div>
         <Link
           href="/admin/competitions"
-          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#02167f]"
+          aria-disabled={isSubmitting}
+          tabIndex={isSubmitting ? -1 : undefined}
+          className={`mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#02167f] ${
+            isSubmitting ? "pointer-events-none opacity-50" : ""
+          }`}
         >
           <ArrowLeft size={16} />
           Back to Competitions
@@ -603,17 +625,32 @@ export default function CompetitionForm({
       <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
         <Link
           href="/admin/competitions"
-          className="rounded-xl border border-slate-200 px-6 py-3 text-center text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          aria-disabled={isSubmitting}
+          tabIndex={isSubmitting ? -1 : undefined}
+          className={`rounded-xl border border-slate-200 px-6 py-3 text-center text-sm font-semibold text-slate-600 transition hover:bg-slate-50 ${
+            isSubmitting ? "pointer-events-none opacity-50" : ""
+          }`}
         >
           Cancel
         </Link>
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#02167f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#03115f]"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#02167f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#03115f] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Trophy size={17} />
-          {submitLabel}
+          {isSubmitting ? (
+            <>
+              <Loader2 size={17} className="animate-spin" />
+              Saving…
+            </>
+          ) : (
+            <>
+              <Trophy size={17} />
+              {submitLabel}
+            </>
+          )}
         </button>
       </div>
     </form>

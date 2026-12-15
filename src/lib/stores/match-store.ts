@@ -2,7 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import { initialMatches } from "@/lib/data/matches";
-import type { Match, MatchStatus, MatchEvent, MatchLineupPlayer } from "@/lib/types/match";
+import type {
+  Match,
+  MatchStatus,
+  MatchEvent,
+  MatchLineupPlayer,
+} from "@/lib/types/match";
 import { getStoresSupabaseClient, isDemoMode } from "./supabase-client";
 
 const STORAGE_KEY = "sankara-admin-matches-v1";
@@ -170,53 +175,159 @@ export function getMatchById(id: string) {
   return matches.find((match) => match.id === id);
 }
 
-// Synchronous API for UI - fires Supabase sync in background
-export function addMatch(match: Match) {
-  hydrate();
+export async function addMatch(match: Match): Promise<{
+  success: boolean;
+  message: string;
+  match?: Match;
+}> {
+  await hydrate();
 
-  matches = [...matches, match];
-  persist();
-  emitChange();
+  // Demo mode
+  if (isDemoMode()) {
+    const now = new Date().toISOString();
 
-  // Background Supabase sync
-  if (!isDemoMode()) {
-    const supabase = getStoresSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("matches")
-        .insert({
-          competition_id: match.competition,
-          season_id: match.season,
-          home_team_id: match.homeTeam,
-          away_team_id: match.awayTeam,
-          match_date: match.matchDate,
-          kickoff_time: match.kickoffTime,
-          venue: match.venue,
-          status: match.status,
-          home_score: match.homeScore ?? null,
-          away_score: match.awayScore ?? null,
-          referee: match.referee ?? null,
-          attendance: match.attendance ?? null,
-          match_report: match.matchReport ?? null,
-          highlights_url: match.highlightsUrl ?? null,
-        })
-        .select()
-        .single()
-        .then(({ data, error }: { data: any; error: any }) => {
-          if (!error && data) {
-            matches = matches.map((m) => (m.id === match.id ? { ...match, id: data.id } : m));
-            persist();
-            emitChange();
-          }
-        });
-    }
+    const savedMatch: Match = {
+      ...match,
+      id: match.id || crypto.randomUUID(),
+      createdAt: match.createdAt || now,
+      updatedAt: now,
+    };
+
+    matches = [...matches, savedMatch];
+    persist();
+    emitChange();
+
+    return {
+      success: true,
+      message: "Match created successfully.",
+      match: savedMatch,
+    };
   }
 
-  return {
-    success: true,
-    message: "Match created successfully.",
-    match,
-  };
+  const supabase = getStoresSupabaseClient();
+
+  if (!supabase) {
+    return {
+      success: false,
+      message: "Unable to connect to the database.",
+    };
+  }
+
+  if (
+    !match.competition ||
+    !match.season ||
+    !match.homeClubId ||
+    !match.awayClubId
+  ) {
+    return {
+      success: false,
+      message:
+        "A registered competition, season, home club and away club are required.",
+    };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("matches")
+      .insert({
+        competition_id: match.competition,
+        season_id: match.season,
+        home_team_id: match.homeClubId,
+        away_team_id: match.awayClubId,
+        match_date: match.matchDate,
+        kickoff_time: match.kickoffTime,
+        venue: match.venue || null,
+        status: match.status,
+        home_score: match.homeScore ?? null,
+        away_score: match.awayScore ?? null,
+        referee: match.referee ?? null,
+        attendance: match.attendance ?? null,
+        match_report: match.matchReport ?? null,
+        highlights_url: match.highlightsUrl ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Failed to create match:", error);
+
+      return {
+        success: false,
+        message: error.message || "Failed to save the match.",
+      };
+    }
+
+    if (!data) {
+      return {
+        success: false,
+        message: "The match was not returned after saving.",
+      };
+    }
+
+    const savedMatch: Match = {
+      ...match,
+      id: data.id,
+      createdAt: data.created_at ?? match.createdAt,
+      updatedAt: data.updated_at ?? match.updatedAt,
+    };
+
+    // Log activity only after the match has been saved successfully.
+    // Activity logging failure must not undo the successful match creation.
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      const { error: activityError } = await supabase
+        .from("activity_logs")
+        .insert({
+          user_id: user?.id ?? null,
+          action: "created",
+          entity_type: "match",
+          entity_id: data.id,
+          old_values: null,
+          new_values: {
+            competition_id: match.competition,
+            season_id: match.season,
+            home_team_id: match.homeClubId,
+            away_team_id: match.awayClubId,
+            home_team: match.homeTeam,
+            away_team: match.awayTeam,
+            match_date: match.matchDate,
+            kickoff_time: match.kickoffTime,
+            venue: match.venue,
+            status: match.status,
+          },
+        });
+
+      if (activityError) {
+        console.error("Failed to log match creation activity:", activityError);
+      }
+    } catch (activityError) {
+      console.error("Match saved, but activity logging failed:", activityError);
+    }
+
+    // Update local state only after Supabase confirms success.
+    matches = [...matches, savedMatch];
+    persist();
+    emitChange();
+
+    return {
+      success: true,
+      message: "Match created successfully.",
+      match: savedMatch,
+    };
+  } catch (error) {
+    console.error("Unexpected error creating match:", error);
+
+    return {
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred while creating the match.",
+    };
+  }
 }
 
 export function updateMatch(updatedMatch: Match) {
@@ -293,11 +404,15 @@ export function deleteMatch(id: string) {
   if (!isDemoMode()) {
     const supabase = getStoresSupabaseClient();
     if (supabase) {
-      supabase.from("matches").delete().eq("id", id).then(({ error }: { error: any }) => {
-        if (error) {
-          console.error("Failed to sync match delete to Supabase:", error);
-        }
-      });
+      supabase
+        .from("matches")
+        .delete()
+        .eq("id", id)
+        .then(({ error }: { error: any }) => {
+          if (error) {
+            console.error("Failed to sync match delete to Supabase:", error);
+          }
+        });
     }
   }
 
@@ -318,7 +433,7 @@ export function updateMatchScore(
   id: string,
   homeScore: number,
   awayScore: number,
-  status: MatchStatus = "Completed"
+  status: MatchStatus = "Completed",
 ) {
   const match = matches.find((m) => m.id === id);
   if (!match) return { success: false, message: "Match not found" };

@@ -8,15 +8,15 @@ import type { Match } from "@/lib/types/match";
 export default function NewMatchPage() {
   const router = useRouter();
 
-  function handleSave(match: Match) {
-    const result = addMatch(match);
+  async function handleSave(match: Match) {
+    const result = await addMatch(match);
 
     if (!result.success || !result.match) {
       window.alert(result.message);
       return;
     }
 
-    router.push(`/admin/matches/${result.match.id}`);
+    router.push("/admin/fixtures");
   }
 
   return (

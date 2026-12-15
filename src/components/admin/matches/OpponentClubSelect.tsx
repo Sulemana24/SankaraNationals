@@ -1,8 +1,9 @@
 "use client";
+import { useEffect } from "react";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Search, Shield, CheckCircle2, X } from "lucide-react";
-import { registeredClubs } from "@/lib/data/clubs";
+import { useClubs, useClubStoreReady } from "@/lib/stores/club-store";
 import type { Club } from "@/lib/types/club";
 
 interface OpponentClubSelectProps {
@@ -10,6 +11,7 @@ interface OpponentClubSelectProps {
   excludeClubId?: string;
   onSelect: (club: Club | null) => void;
   onExternalChange?: (name: string) => void;
+  externalValue?: string;
 }
 
 export default function OpponentClubSelect({
@@ -17,20 +19,26 @@ export default function OpponentClubSelect({
   excludeClubId,
   onSelect,
   onExternalChange,
+  externalValue,
 }: OpponentClubSelectProps) {
+  const clubs = useClubs();
+  const clubsReady = useClubStoreReady();
+
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [externalMode, setExternalMode] = useState(false);
   const [externalName, setExternalName] = useState("");
 
-  const selectedClub = registeredClubs.find(
-    (club) => club.id === selectedClubId,
-  );
+  const selectedClub = clubs.find((club) => club.id === selectedClubId);
+  const isExternalOpponent = Boolean(externalValue && !selectedClubId);
+  const displayedExternalName = isExternalOpponent
+    ? externalValue
+    : externalName;
 
   const availableClubs = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return registeredClubs.filter((club) => {
+    return clubs.filter((club) => {
       if (club.id === excludeClubId) return false;
 
       return (
@@ -40,7 +48,17 @@ export default function OpponentClubSelect({
         club.location.toLowerCase().includes(query)
       );
     });
-  }, [search, excludeClubId]);
+  }, [clubs, search, excludeClubId]);
+
+  /* useEffect(() => {
+    if (externalValue && !selectedClubId) {
+      setExternalMode(true);
+      setExternalName(externalValue);
+    } else if (selectedClubId) {
+      setExternalMode(false);
+      setExternalName("");
+    }
+  }, [externalValue, selectedClubId]); */
 
   function chooseClub(club: Club) {
     onSelect(club);
@@ -74,11 +92,13 @@ export default function OpponentClubSelect({
               <Image
                 src={selectedClub.crestUrl}
                 alt={`${selectedClub.name} crest`}
+                width={48}
+                height={48}
                 className="h-12 w-12 rounded-lg object-contain"
               />
             ) : (
               <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#02167f] text-sm font-bold text-white">
-                {selectedClub.shortName}
+                {selectedClub.shortName || selectedClub.name.slice(0, 3)}
               </div>
             )}
           </div>
@@ -88,13 +108,15 @@ export default function OpponentClubSelect({
               <p className="truncate font-bold text-slate-900">
                 {selectedClub.name}
               </p>
+
               {selectedClub.verificationStatus === "Verified" && (
                 <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />
               )}
             </div>
 
             <p className="mt-1 text-xs text-slate-500">
-              {selectedClub.location}, {selectedClub.region}
+              {selectedClub.location}
+              {selectedClub.region ? `, ${selectedClub.region}` : ""}
             </p>
 
             <p className="mt-1 text-xs text-slate-500">
@@ -114,10 +136,10 @@ export default function OpponentClubSelect({
             <X size={18} />
           </button>
         </div>
-      ) : externalMode ? (
+      ) : externalMode || isExternalOpponent ? (
         <div className="space-y-3">
           <input
-            value={externalName}
+            value={displayedExternalName}
             onChange={(event) => updateExternalName(event.target.value)}
             placeholder="Enter external club name"
             className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#02167f]"
@@ -151,12 +173,17 @@ export default function OpponentClubSelect({
                 setIsOpen(true);
               }}
               onFocus={() => setIsOpen(true)}
-              placeholder="Search registered clubs..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#02167f]"
+              placeholder={
+                clubsReady
+                  ? "Search registered clubs..."
+                  : "Loading registered clubs..."
+              }
+              disabled={!clubsReady}
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#02167f] disabled:cursor-wait disabled:bg-slate-50"
             />
           </div>
 
-          {isOpen && (
+          {isOpen && clubsReady && (
             <>
               <button
                 type="button"
@@ -174,7 +201,7 @@ export default function OpponentClubSelect({
                     className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition hover:bg-slate-50"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-[#02167f]">
-                      {club.shortName.slice(0, 3)}
+                      {club.shortName?.slice(0, 3) || club.name.slice(0, 3)}
                     </div>
 
                     <div className="min-w-0 flex-1">

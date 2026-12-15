@@ -56,6 +56,7 @@ async function logClubActivity(
 
 let clubs: Club[] = [...registeredClubs];
 let ready = false;
+let initializing: Promise<void> | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -73,60 +74,72 @@ function saveClubs() {
   }
 }
 
-async function initializeClubStore() {
+async function initializeClubStore(): Promise<void> {
   if (ready || typeof window === "undefined") return;
 
-  ready = true;
+  if (initializing) return initializing;
 
-  if (isDemoMode()) {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          clubs = parsed;
+  initializing = (async () => {
+    if (isDemoMode()) {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+          const parsed = JSON.parse(saved);
+
+          if (Array.isArray(parsed)) {
+            clubs = parsed;
+          }
         }
+      } catch {
+        console.error("Unable to load saved clubs.");
       }
-    } catch {
-      console.error("Unable to load saved clubs.");
+
+      return;
     }
-    notify();
-    return;
-  }
 
-  const supabase = getStoresSupabaseClient();
-  if (!supabase) {
-    notify();
-    return;
-  }
+    const supabase = getStoresSupabaseClient();
 
-  try {
-    const { data, error } = await supabase
-      .from("teams")
-      .select("*")
-      .order("name", { ascending: true });
-
-    if (!error && data) {
-      clubs = data.map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        shortName: c.short_name,
-        crestUrl: c.crest_url ?? "",
-        location: c.city ?? "",
-        region: c.country ?? "",
-        category: "Other",
-        verificationStatus: "Verified",
-        contactPerson: "",
-        phone: "",
-        email: "",
-        website: c.website ?? "",
-      }));
+    if (!supabase) {
+      console.error("Supabase client is unavailable while loading clubs.");
+      return;
     }
-  } catch (error) {
-    console.error("Failed to load clubs from Supabase:", error);
-  }
 
-  notify();
+    try {
+      const { data, error } = await supabase
+        .from("teams")
+        .select("*")
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+
+      clubs = (data ?? []).map(
+        (c: any): Club => ({
+          id: c.id,
+          name: c.name,
+          shortName: c.short_name ?? "",
+          crestUrl: c.crest_url ?? "",
+          isOurClub: c.is_our_club === true,
+          location: c.city ?? "",
+          region: c.country ?? "",
+          category: "Other",
+          verificationStatus: "Verified",
+          contactPerson: "",
+          phone: "",
+          email: "",
+          website: c.website ?? "",
+        }),
+      );
+    } catch (error) {
+      console.error("Failed to load clubs from Supabase:", error);
+    }
+  })().finally(() => {
+    ready = true;
+    initializing = null;
+    notify();
+  });
+
+  return initializing;
 }
 
 function subscribe(listener: () => void) {
@@ -206,6 +219,7 @@ export async function addClub(input: NewClub): Promise<ClubStoreResult> {
         crest_url: input.crestUrl ?? null,
         city: input.location ?? null,
         country: input.region ?? null,
+        is_our_club: input.isOurClub ?? false,
       })
       .select("*")
       .single();
@@ -295,6 +309,7 @@ export async function updateClub(
         crest_url: updatedClub.crestUrl ?? null,
         city: updatedClub.location ?? null,
         country: updatedClub.region ?? null,
+        is_our_club: updatedClub.isOurClub ?? false,
       })
       .eq("id", id);
 
