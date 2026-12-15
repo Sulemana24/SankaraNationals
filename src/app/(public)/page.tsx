@@ -11,6 +11,7 @@ import {
   SponsorsSection,
   NewsletterSection,
 } from "@/components/home";
+import { connection } from "next/server";
 
 // Server components for each section
 async function HeroSectionWrapper() {
@@ -125,10 +126,11 @@ async function HeroSectionWrapper() {
 }
 
 async function MatchdayStripWrapper() {
+  await connection();
+
   const { getNextMatch } = await import("@/lib/data/matches-server");
   const nextMatch = await getNextMatch();
 
-  // Transform matches for MatchdayStrip
   const transformNextMatch = (match: any) => {
     if (!match) return null;
     return {
@@ -160,7 +162,9 @@ async function MatchdayStripWrapper() {
 }
 
 async function LatestResultSectionWrapper() {
+  await connection();
   const { getLastMatch } = await import("@/lib/data/matches-server");
+
   const lastMatch = await getLastMatch();
 
   const transformLastMatch = (match: any) => {
@@ -193,10 +197,11 @@ async function LatestResultSectionWrapper() {
 }
 
 async function StandingsSectionWrapper() {
+  await connection();
   const { getLeagueStandings } = await import("@/lib/data/competitions-server");
   const standings = await getLeagueStandings(
     "44444444-4444-4444-4444-444444444444",
-    "11111111-1111-1111-1111-111111111111"
+    "11111111-1111-1111-1111-111111111111",
   );
 
   const transformStandings = (standings: any[]) => {
@@ -223,7 +228,9 @@ async function StandingsSectionWrapper() {
 }
 
 async function NewsSectionWrapper() {
-  const { getFeaturedNews, getLatestNews } = await import("@/lib/data/news-server");
+  await connection();
+  const { getFeaturedNews, getLatestNews } =
+    await import("@/lib/data/news-server");
   const [featuredNews, latestNews] = await Promise.all([
     getFeaturedNews(3),
     getLatestNews(10),
@@ -239,15 +246,25 @@ async function NewsSectionWrapper() {
       featuredImageUrl: a.featured_image_url,
       status: a.status,
       publishedAt: a.published_at || "",
-      category: { name: a.category?.name || "", slug: a.category?.slug || "", color: a.category?.color || "" },
+      category: {
+        name: a.category?.name || "",
+        slug: a.category?.slug || "",
+        color: a.category?.color || "",
+      },
       isFeatured: a.is_featured,
     }));
   }
 
-  return <NewsSection featuredNews={transformNews(featuredNews)} latestNews={transformNews(latestNews)} />;
+  return (
+    <NewsSection
+      featuredNews={transformNews(featuredNews)}
+      latestNews={transformNews(latestNews)}
+    />
+  );
 }
 
 async function PlayersSectionWrapper() {
+  await connection();
   const { getFeaturedPlayers } = await import("@/lib/data/players-server");
   const featuredPlayers = await getFeaturedPlayers(6);
 
@@ -270,6 +287,7 @@ async function PlayersSectionWrapper() {
 }
 
 async function FixturesSectionWrapper() {
+  await connection();
   const { getUpcomingMatches } = await import("@/lib/data/matches-server");
   const upcomingMatches = await getUpcomingMatches(5);
 
@@ -301,6 +319,7 @@ async function FixturesSectionWrapper() {
 }
 
 async function IdentitySectionWrapper() {
+  await connection();
   const { getClubSettings } = await import("@/lib/data/club-settings-server");
   const { getOurClub } = await import("@/lib/data/teams-server");
   const [clubSettings, ourClub] = await Promise.all([
@@ -330,10 +349,16 @@ async function IdentitySectionWrapper() {
     };
   };
 
-  return <IdentitySection club={transformClub(ourClub)} settings={transformSettings(clubSettings)} />;
+  return (
+    <IdentitySection
+      club={transformClub(ourClub)}
+      settings={transformSettings(clubSettings)}
+    />
+  );
 }
 
 async function SponsorsSectionWrapper() {
+  await connection();
   const { getSponsors } = await import("@/lib/data/sponsors-server");
   const sponsors = await getSponsors();
 

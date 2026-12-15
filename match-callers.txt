@@ -1,0 +1,52 @@
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\actions\matches.ts
+LINE: 75
+CODE: export async function updateMatch(id: string, formData: FormData) {
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\actions\matches.ts
+LINE: 133
+CODE: export async function deleteMatch(id: string) {
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\app\admin\(dashboard)\matches\[id]\edit\EditMatchClient.tsx
+LINE: 30
+CODE: const result = updateMatch(updatedMatch);
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\app\admin\(dashboard)\matches\[id]\MatchDetailsClient.tsx
+LINE: 82
+CODE: const result = updateMatch({
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\app\admin\(dashboard)\matches\[id]\MatchDetailsClient.tsx
+LINE: 126
+CODE: const result = updateMatch(updated);
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\app\admin\(dashboard)\matches\[id]\MatchDetailsClient.tsx
+LINE: 135
+CODE: const result = deleteMatch(id);
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\app\admin\(dashboard)\matches\page.tsx
+LINE: 209
+CODE: deleteMatch(id);
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 333
+CODE: export function updateMatch(updatedMatch: Match) {
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 389
+CODE: export function deleteMatch(id: string) {
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 425
+CODE: export function updateMatchStatus(id: string, status: MatchStatus) {
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 429
+CODE: return updateMatch({ ...match, status });
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 432
+CODE: export function updateMatchScore(
+
+FILE: C:\Users\Bindawdi\OneDrive\Desktop\sankara-nationals\src\lib\stores\match-store.ts
+LINE: 441
+CODE: return updateMatch({ ...match, homeScore, awayScore, status });
+

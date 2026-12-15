@@ -205,8 +205,14 @@ export default function MatchesPage() {
       });
   }, [matches, search, statusFilter]);
 
-  function handleDelete(id: string) {
-    deleteMatch(id);
+  async function handleDelete(id: string) {
+    const result = await deleteMatch(id);
+
+    if (!result.success) {
+      window.alert(result.message);
+      return;
+    }
+
     setSelectedMatch(null);
   }
 

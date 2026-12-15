@@ -138,7 +138,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("matches")
       .select("*", { count: "exact", head: true })
-      .eq("status", "scheduled"),
+      .eq("status", "upcoming"),
 
     supabase
       .from("matches")

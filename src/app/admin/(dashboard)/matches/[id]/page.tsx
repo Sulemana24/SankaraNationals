@@ -5,11 +5,13 @@ interface MatchDetailsPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function MatchDetailsPage({
-  params,
-}: MatchDetailsPageProps) {
+async function MatchDetailsContent({ params }: MatchDetailsPageProps) {
   const { id } = await params;
 
+  return <MatchDetailsClient matchId={id} />;
+}
+
+export default function MatchDetailsPage({ params }: MatchDetailsPageProps) {
   return (
     <Suspense
       fallback={
@@ -18,7 +20,7 @@ export default async function MatchDetailsPage({
         </div>
       }
     >
-      <MatchDetailsClient matchId={id} />
+      <MatchDetailsContent params={params} />
     </Suspense>
   );
 }

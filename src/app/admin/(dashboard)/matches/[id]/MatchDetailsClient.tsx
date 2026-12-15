@@ -64,7 +64,7 @@ export default function MatchDetailsClient({
   const [period, setPeriod] =
     useState<NonNullable<Match["currentPeriod"]>>("Second Half");
 
-  function saveScore() {
+  async function saveScore() {
     if (!match) return;
 
     if (
@@ -79,7 +79,7 @@ export default function MatchDetailsClient({
       return;
     }
 
-    const result = updateMatch({
+    const result = await updateMatch({
       ...match,
       homeScore: Number(homeScore),
       awayScore: Number(awayScore),
@@ -93,7 +93,7 @@ export default function MatchDetailsClient({
     window.alert("Match score updated successfully.");
   }
 
-  function updateStatus(status: MatchStatus) {
+  async function updateStatus(status: MatchStatus) {
     if (!match) return;
 
     const updated: Match = {
@@ -123,7 +123,7 @@ export default function MatchDetailsClient({
       return;
     }
 
-    const result = updateMatch(updated);
+    const result = await updateMatch(updated);
 
     if (!result.success) {
       window.alert(result.message);
@@ -131,8 +131,8 @@ export default function MatchDetailsClient({
     }
   }
 
-  function handleDelete(id: string) {
-    const result = deleteMatch(id);
+  async function handleDelete(id: string) {
+    const result = await deleteMatch(id);
 
     if (!result.success) {
       window.alert(result.message);

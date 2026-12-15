@@ -50,6 +50,8 @@ export interface Match {
 
   competition: string;
   season: string;
+  competitionName?: string;
+  seasonName?: string;
   round?: string;
   homeClubId?: string;
   awayClubId?: string;

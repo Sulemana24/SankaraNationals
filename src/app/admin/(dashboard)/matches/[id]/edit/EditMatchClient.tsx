@@ -26,8 +26,8 @@ export default function EditMatchClient({ matchId }: EditMatchClientProps) {
 
   const match = matches.find((item) => item.id === matchId);
 
-  function handleSave(updatedMatch: Match) {
-    const result = updateMatch(updatedMatch);
+  async function handleSave(updatedMatch: Match) {
+    const result = await updateMatch(updatedMatch);
 
     if (!result.success) {
       window.alert(result.message);
