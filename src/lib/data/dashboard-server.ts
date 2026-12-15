@@ -418,6 +418,32 @@ async function getRawActivity(): Promise<RawActivity[]> {
 function getActivityDescription(log: RawActivity): string {
   const details = log.details;
 
+  if (log.entity === "competition") {
+    const name =
+      typeof details?.name === "string" && details.name
+        ? details.name
+        : "a competition";
+
+    const shortName =
+      typeof details?.short_name === "string" && details.short_name
+        ? ` (${details.short_name})`
+        : "";
+
+    switch (log.action.toLowerCase()) {
+      case "created":
+        return `Created competition ${name}${shortName}`;
+
+      case "updated":
+        return `Updated competition ${name}${shortName}`;
+
+      case "deleted":
+        return `Deleted competition ${name}${shortName}`;
+
+      default:
+        return `${log.action} competition ${name}${shortName}`;
+    }
+  }
+
   if (log.entity === "club") {
     const name = typeof details?.name === "string" ? details.name : "a club";
     const shortName =

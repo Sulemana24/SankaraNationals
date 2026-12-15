@@ -1,4 +1,9 @@
-export type CompetitionType = "League" | "Cup" | "Tournament";
+export type CompetitionType =
+  | "League"
+  | "Cup"
+  | "International"
+  | "Friendly"
+  | "Tournament";
 
 export type CompetitionStatus =
   | "Upcoming"
@@ -21,6 +26,9 @@ export interface CompetitionSeason {
   endDate: string;
   status: SeasonStatus;
   participatingClubIds: string[];
+  isCurrent?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Competition {

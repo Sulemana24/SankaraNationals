@@ -55,10 +55,10 @@ export default function SponsorDetailsClient({
 
   const sponsor = sponsors.find((item) => item.id === sponsorId);
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!sponsor) return;
 
-    const result = deleteSponsor(sponsor.id);
+    const result = await deleteSponsor(sponsor.id);
 
     if (!result.success) {
       setError(result.message);
@@ -69,10 +69,10 @@ export default function SponsorDetailsClient({
     router.push("/admin/sponsors");
   }
 
-  function handleStatusUpdate() {
+  async function handleStatusUpdate() {
     if (!sponsor) return;
 
-    const result = updateSponsorStatus(sponsor.id, selectedStatus);
+    const result = await updateSponsorStatus(sponsor.id, selectedStatus);
 
     if (!result.success) {
       setError(result.message);

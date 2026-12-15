@@ -99,14 +99,14 @@ export default function CompetitionDetailClient({
 
   const competitionName = competition.name;
 
-  function handleDelete() {
+  async function handleDelete() {
     const confirmed = window.confirm(
-      `Delete "${competitionName}"? This will also remove its seasons from this demo dashboard.`,
+      `Delete "${competitionName}"? This will permanently delete the competition and its associated seasons.`,
     );
 
     if (!confirmed) return;
 
-    const result = deleteCompetition(competitionId);
+    const result = await deleteCompetition(competitionId);
 
     if (!result.success) {
       window.alert(result.message);

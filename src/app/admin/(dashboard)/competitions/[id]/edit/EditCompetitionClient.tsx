@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useCompetitions,
@@ -17,21 +18,22 @@ export default function EditCompetitionClient({
   competitionId,
 }: EditCompetitionClientProps) {
   const router = useRouter();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const competitions = useCompetitions();
   const ready = useCompetitionStoreReady();
 
   const competition = competitions.find((item) => item.id === competitionId);
 
-  function handleSubmit(updatedCompetition: Competition) {
-    const result = updateCompetition(updatedCompetition);
+  async function handleSubmit(updatedCompetition: Competition) {
+    const result = await updateCompetition(updatedCompetition);
 
     if (!result.success) {
-      window.alert(result.message);
+      setErrorMessage(result.message);
       return;
     }
 
-    router.push(`/admin/competitions/${competitionId}`);
+    router.push(`/admin/competitions`);
   }
 
   if (!ready) {
@@ -60,11 +62,44 @@ export default function EditCompetitionClient({
   }
 
   return (
-    <CompetitionForm
-      key={competition.id}
-      initialCompetition={competition}
-      onSubmit={handleSubmit}
-      submitLabel="Save Changes"
-    />
+    <>
+      <CompetitionForm
+        key={competition.id}
+        initialCompetition={competition}
+        onSubmit={handleSubmit}
+        submitLabel="Save Changes"
+      />
+
+      {errorMessage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="error-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setErrorMessage(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2
+              id="error-modal-title"
+              className="text-lg font-bold text-slate-900"
+            >
+              Could not save changes
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">{errorMessage}</p>
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="rounded-xl bg-[#02167f] px-5 py-3 text-sm font-semibold text-white hover:bg-[#02167f]/90"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

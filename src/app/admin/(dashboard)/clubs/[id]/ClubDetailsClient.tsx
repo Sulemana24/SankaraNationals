@@ -86,7 +86,8 @@ export default function ClubDetailsClient({ clubId }: ClubDetailsClientProps) {
   const isReady = useClubStoreReady();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteFeedback, setDeleteFeedback] = useState("");
-
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingStatus, setIsSavingStatus] = useState(false);
   const club = clubs.find((item) => item.id === clubId);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -102,38 +103,58 @@ export default function ClubDetailsClient({ clubId }: ClubDetailsClientProps) {
     setStatusModalOpen(true);
   }
 
-  function handleSaveStatus() {
-    if (!club) return;
+  async function handleSaveStatus() {
+    if (!club || isSavingStatus) return;
 
-    const result = updateClub(club.id, {
-      verificationStatus: selectedStatus,
-    });
+    setIsSavingStatus(true);
+    setStatusFeedback("");
 
-    if (!result.success) {
-      setStatusFeedback(result.message);
-      return;
+    try {
+      const result = await updateClub(club.id, {
+        verificationStatus: selectedStatus,
+      });
+
+      if (!result.success) {
+        setStatusFeedback(result.message);
+        return;
+      }
+
+      setStatusModalOpen(false);
+      setStatusFeedback("Club verification status updated successfully.");
+
+      window.setTimeout(() => {
+        setStatusFeedback("");
+      }, 3500);
+    } catch (error) {
+      console.error("Failed to update club status:", error);
+      setStatusFeedback("Unable to update club status. Please try again.");
+    } finally {
+      setIsSavingStatus(false);
     }
-
-    setStatusModalOpen(false);
-    setStatusFeedback("Club verification status updated successfully.");
-
-    window.setTimeout(() => {
-      setStatusFeedback("");
-    }, 3500);
   }
 
-  function handleDelete() {
-    if (!club) return;
+  async function handleDelete() {
+    if (!club || isDeleting) return;
 
-    const result = deleteClub(club.id);
+    setIsDeleting(true);
+    setDeleteFeedback("");
 
-    if (result.success) {
+    try {
+      const result = await deleteClub(club.id);
+
+      if (!result.success) {
+        setDeleteFeedback(result.message);
+        return;
+      }
+
       setDeleteModalOpen(false);
       router.push("/admin/clubs");
-      return;
+    } catch (error) {
+      console.error("Failed to delete club:", error);
+      setDeleteFeedback("Unable to delete club. Please try again.");
+    } finally {
+      setIsDeleting(false);
     }
-
-    setDeleteFeedback(result.message);
   }
 
   if (!isReady) {
@@ -428,11 +449,13 @@ export default function ClubDetailsClient({ clubId }: ClubDetailsClientProps) {
               <button
                 type="button"
                 onClick={handleSaveStatus}
-                disabled={selectedStatus === club.verificationStatus}
+                disabled={
+                  isSavingStatus || selectedStatus === club.verificationStatus
+                }
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#02167f] px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <CheckCircle2 size={16} />
-                Save Changes
+                {isSavingStatus ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </div>
@@ -508,11 +531,12 @@ export default function ClubDetailsClient({ clubId }: ClubDetailsClientProps) {
 
               <button
                 type="button"
+                disabled={isDeleting}
                 onClick={handleDelete}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"
               >
                 <Trash2 size={16} />
-                Yes, Delete Club
+                {isDeleting ? "Deleting..." : "Yes, Delete Club"}
               </button>
             </div>
           </div>

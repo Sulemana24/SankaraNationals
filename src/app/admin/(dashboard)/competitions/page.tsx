@@ -17,11 +17,11 @@ import {
   useCompetitions,
   useCompetitionStoreReady,
 } from "@/lib/stores/competition-store";
-import { registeredClubs } from "@/lib/data/clubs";
 import type {
   CompetitionStatus,
   CompetitionType,
 } from "@/lib/types/competition";
+import { useClubs, useClubStoreReady } from "@/lib/stores/club-store";
 
 type StatusFilter = "All" | CompetitionStatus;
 type TypeFilter = "All" | CompetitionType;
@@ -52,6 +52,9 @@ function formatDate(date: string) {
 export default function CompetitionsPage() {
   const competitions = useCompetitions();
   const ready = useCompetitionStoreReady();
+
+  const clubs = useClubs();
+  const clubsReady = useClubStoreReady();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
@@ -90,7 +93,7 @@ export default function CompetitionsPage() {
     });
   }, [competitions, search, statusFilter, typeFilter]);
 
-  if (!ready) {
+  if (!ready || !clubsReady) {
     return (
       <div className="p-8 text-sm text-slate-500">Loading competitions...</div>
     );
@@ -261,10 +264,13 @@ export default function CompetitionsPage() {
                   (season) => season.id === competition.currentSeasonId,
                 ) ?? competition.seasons[0];
 
+              const participatingIds = new Set(
+                (currentSeason?.participatingClubIds ?? []).map(String),
+              );
+
               const clubCount = currentSeason
-                ? registeredClubs.filter((club) =>
-                    currentSeason.participatingClubIds.includes(club.id),
-                  ).length
+                ? clubs.filter((club) => participatingIds.has(String(club.id)))
+                    .length
                 : 0;
 
               return (
