@@ -116,8 +116,8 @@ function exportMatches(matches: Match[]) {
 
   const rows = matches.map((match) => [
     match.id,
-    match.competition,
-    match.season,
+    match.competitionName ?? match.competition,
+    match.seasonName ?? match.season,
     match.homeTeam,
     match.awayTeam,
     match.matchDate,
@@ -177,8 +177,8 @@ export default function MatchesPage() {
           !query ||
           [
             match.id,
-            match.competition,
-            match.season,
+            match.competitionName ?? match.competition,
+            match.seasonName ?? match.season,
             match.homeTeam,
             match.awayTeam,
             match.venue,
@@ -422,10 +422,10 @@ export default function MatchesPage() {
 
                   <td className="px-5 py-4">
                     <p className="text-sm font-medium text-slate-800">
-                      {match.competition}
+                      {match.competitionName ?? match.competition}
                     </p>
                     <p className="mt-1 text-xs text-slate-400">
-                      {match.season}
+                      {match.seasonName ?? match.season}
                     </p>
                   </td>
 
@@ -522,7 +522,8 @@ export default function MatchesPage() {
               <div className="space-y-2 border-t border-slate-100 pt-3">
                 <p className="flex items-center gap-2 text-xs text-slate-500">
                   <Trophy size={14} />
-                  {match.competition} · {match.season}
+                  {match.competitionName ?? match.competition} ·{" "}
+                  {match.seasonName ?? match.season}
                 </p>
 
                 <p className="flex items-center gap-2 text-xs text-slate-500">

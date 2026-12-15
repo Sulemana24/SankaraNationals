@@ -191,7 +191,8 @@ export default function MatchDetailsClient({
 
           <h1 className="text-2xl font-bold text-slate-900">Match Details</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {match.competition} · {match.season}
+            {match.competitionName ?? match.competition} ·{" "}
+            {match.seasonName ?? match.season}
           </p>
         </div>
 
@@ -220,10 +221,10 @@ export default function MatchDetailsClient({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-8">
           <div>
             <p className="text-sm font-semibold text-slate-800">
-              {match.competition}
+              {match.competitionName ?? match.competition}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {match.round || match.season}
+              {match.round || match.seasonName || match.season}
             </p>
           </div>
 
@@ -488,7 +489,7 @@ export default function MatchDetailsClient({
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Season</dt>
               <dd className="text-right font-semibold text-slate-800">
-                {match.season}
+                {match.seasonName ?? match.season}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
