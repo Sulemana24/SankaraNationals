@@ -33,11 +33,11 @@ export function StandingsSection({ standings }: StandingsSectionProps) {
         <div className="mb-10 flex items-end justify-between gap-4 md:mb-12">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-              Premier League 24/25
+              UMB Division One League · Zone 1A
             </span>
 
             <h2 className="mt-2 text-3xl font-black uppercase tracking-tight text-primary md:text-4xl">
-              Standings
+              2025/26 Standings
             </h2>
           </div>
 

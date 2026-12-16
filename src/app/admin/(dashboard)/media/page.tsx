@@ -13,6 +13,7 @@ import {
   FolderOpen,
   HardDrive,
   X,
+  Play,
 } from "lucide-react";
 
 import {
@@ -22,6 +23,7 @@ import {
 } from "@/lib/stores/media-store";
 
 import type { MediaItem, MediaType } from "@/lib/types/media";
+import { getYouTubeId } from "@/lib/types/media";
 
 const types: MediaType[] = ["Image", "Video", "Document"];
 
@@ -56,6 +58,7 @@ function exportMedia(items: MediaItem[]) {
   const headers = [
     "Media ID",
     "Name",
+    "Description",
     "Type",
     "Folder",
     "URL",
@@ -67,6 +70,7 @@ function exportMedia(items: MediaItem[]) {
   const rows = items.map((item) => [
     item.id,
     item.name,
+    item.description ?? "",
     item.type,
     item.folder,
     item.url,
@@ -120,6 +124,7 @@ export default function MediaPage() {
       const matchesSearch =
         !query ||
         item.name.toLowerCase().includes(query) ||
+        item.description?.toLowerCase().includes(query) ||
         item.folder.toLowerCase().includes(query) ||
         item.uploadedBy?.toLowerCase().includes(query);
 
@@ -274,7 +279,7 @@ export default function MediaPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search media, folders or uploaders..."
+              placeholder="Search media, descriptions, folders or uploaders..."
               className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-[#02167f]"
             />
           </div>
@@ -350,46 +355,77 @@ export default function MediaPage() {
         <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredMedia.map((item) => {
             const Icon = typeIcons[item.type];
+            const ytId =
+              item.type === "Video"
+                ? (item.youtubeId ?? getYouTubeId(item.url))
+                : null;
+
             return (
               <article
                 key={item.id}
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:border-[#02167f]/30 hover:shadow-md"
               >
                 <div className="p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
-                      {item.type === "Image" && item.url ? (
+                  <div className="relative mb-5 flex h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
+                    {item.type === "Image" && item.url ? (
+                      <img
+                        src={item.url}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : ytId ? (
+                      <>
                         <img
-                          src={item.url}
+                          src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
                           alt={item.name}
                           className="h-full w-full object-cover"
                         />
-                      ) : (
-                        <Icon size={26} className="text-[#02167f]" />
-                      )}
-                    </div>
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#02167f] shadow-md">
+                            <Play
+                              size={18}
+                              className="ml-0.5"
+                              fill="currentColor"
+                            />
+                          </span>
+                        </span>
+                      </>
+                    ) : (
+                      <Icon size={34} className="text-[#02167f]" />
+                    )}
 
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${typeStyles[item.type]}`}
+                      className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${typeStyles[item.type]}`}
                     >
                       {item.type}
                     </span>
                   </div>
 
-                  <h3 className="mt-5 truncate text-lg font-bold text-gray-900">
+                  <h3 className="truncate text-lg font-bold text-gray-900">
                     {item.name}
                   </h3>
-                  <p className="mt-1 text-sm text-gray-500">{item.folder}</p>
+
+                  {item.description && (
+                    <p className="mt-1 line-clamp-2 text-sm text-gray-500">
+                      {item.description}
+                    </p>
+                  )}
+
+                  <p className="mt-2 text-xs font-medium uppercase tracking-wider text-gray-400">
+                    {item.folder}
+                  </p>
 
                   <div className="mt-5 space-y-3 border-t border-gray-100 pt-5 text-sm">
+                    {item.type !== "Video" && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-gray-500">Size</span>
+                        <span className="font-medium text-gray-800">
+                          {formatSize(item.sizeKb)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-gray-500">Size</span>
-                      <span className="font-medium text-gray-800">
-                        {formatSize(item.sizeKb)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-gray-500">Uploaded</span>
+                      <span className="text-gray-500">Date</span>
                       <span className="font-medium text-gray-800">
                         {formatDate(item.uploadedAt)}
                       </span>
@@ -410,8 +446,17 @@ export default function MediaPage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-[#02167f]"
                   >
-                    <Download size={16} />
-                    Open
+                    {item.type === "Video" ? (
+                      <>
+                        <Play size={16} />
+                        Watch
+                      </>
+                    ) : (
+                      <>
+                        <Download size={16} />
+                        Open
+                      </>
+                    )}
                   </a>
 
                   <button

@@ -7,6 +7,7 @@ import {
   NewsSection,
   PlayersSection,
   FixturesSection,
+  MediaSection,
   IdentitySection,
   SponsorsSection,
   NewsletterSection,
@@ -161,6 +162,13 @@ async function MatchdayStripWrapper() {
   return <MatchdayStrip nextMatch={transformNextMatch(nextMatch)} />;
 }
 
+async function MediaSectionWrapper() {
+  await connection();
+  const { getPublicMedia } = await import("@/lib/data/media-server");
+  const items = await getPublicMedia();
+  return <MediaSection items={items.slice(0, 4)} />;
+}
+
 async function LatestResultSectionWrapper() {
   await connection();
   const { getLastMatch } = await import("@/lib/data/matches-server");
@@ -197,34 +205,10 @@ async function LatestResultSectionWrapper() {
 }
 
 async function StandingsSectionWrapper() {
-  await connection();
-  const { getLeagueStandings } = await import("@/lib/data/competitions-server");
-  const standings = await getLeagueStandings(
-    "44444444-4444-4444-4444-444444444444",
-    "11111111-1111-1111-1111-111111111111",
-  );
+  const { getManualStandings } = await import("@/lib/data/standings-manual");
+  const standings = getManualStandings();
 
-  const transformStandings = (standings: any[]) => {
-    return standings.map((s) => ({
-      position: s.position,
-      team: {
-        name: s.team.name,
-        shortName: s.team.short_name,
-        primaryColor: s.team.primary_color,
-      },
-      played: s.played,
-      won: s.won,
-      drawn: s.drawn,
-      lost: s.lost,
-      gf: s.goals_for,
-      ga: s.goals_against,
-      gd: s.goal_difference,
-      points: s.points,
-      form: s.form || "",
-    }));
-  };
-
-  return <StandingsSection standings={transformStandings(standings)} />;
+  return <StandingsSection standings={standings} />;
 }
 
 async function NewsSectionWrapper() {
@@ -391,6 +375,9 @@ export default function HomePage() {
       </Suspense>
       <Suspense fallback={<div className="h-96" />}>
         <NewsSectionWrapper />
+      </Suspense>
+      <Suspense fallback={<div className="h-96" />}>
+        <MediaSectionWrapper />
       </Suspense>
       <Suspense fallback={<div className="h-96" />}>
         <PlayersSectionWrapper />

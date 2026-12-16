@@ -2,23 +2,20 @@ import { Suspense } from "react";
 import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHero } from "@/components/public/PageHero";
-import { getLeagueStandings } from "@/lib/data/competitions-server";
 
 async function StandingsTable() {
-  const standings = await getLeagueStandings(
-    "44444444-4444-4444-4444-444444444444",
-    "11111111-1111-1111-1111-111111111111"
-  );
+  const { getManualStandings } = await import("@/lib/data/standings-manual");
+  const standings = getManualStandings();
 
   return (
     <section className="bg-white py-16 md:py-24">
       <div className="container-custom">
         <div className="mb-8">
           <p className="text-xs font-bold uppercase tracking-widest text-[#02167f]">
-            League Standings
+            UMB Division One League · Zone 1A
           </p>
           <h2 className="mt-2 text-3xl font-black uppercase text-[#02167f]">
-            Current Table
+            2025/26 Table
           </h2>
         </div>
 
@@ -26,26 +23,26 @@ async function StandingsTable() {
           <table className="w-full min-w-[650px]">
             <thead className="bg-[#02167f] text-white">
               <tr>
-                {["Pos", "Club", "Pld", "GD", "Pts", "Form"].map(
-                  (heading) => (
-                    <th
-                      key={heading}
-                      className="px-5 py-5 text-left text-[10px] font-bold uppercase tracking-widest"
-                    >
-                      {heading}
-                    </th>
-                  ),
-                )}
+                {["Pos", "Club", "Pld", "GD", "Pts", "Form"].map((heading) => (
+                  <th
+                    key={heading}
+                    className="px-5 py-5 text-left text-[10px] font-bold uppercase tracking-widest"
+                  >
+                    {heading}
+                  </th>
+                ))}
               </tr>
             </thead>
 
             <tbody>
               {standings.map((team) => {
-                const isSNK = team.team.short_name === "SNK";
+                const isSNK =
+                  team.team.shortName === "SNK" ||
+                  team.team.name.toLowerCase().includes("sankara");
 
                 return (
                   <tr
-                    key={team.position}
+                    key={team.team.name}
                     className={cn(
                       "border-b border-gray-100 last:border-0 hover:bg-gray-50",
                       isSNK && "bg-[#ffd014]/15",
@@ -67,7 +64,7 @@ async function StandingsTable() {
                             {team.team.name}
                           </p>
                           <p className="mt-1 text-[10px] text-gray-400">
-                            {team.team.short_name}
+                            {team.team.shortName}
                           </p>
                         </div>
                       </div>
@@ -76,8 +73,18 @@ async function StandingsTable() {
                       {team.played}
                     </td>
                     <td className="px-5 py-5 text-sm font-semibold text-gray-600">
-                      {team.goal_difference > 0 ? "+" : ""}
-                      {team.goal_difference}
+                      <span
+                        className={
+                          team.gd > 0
+                            ? "text-green-600"
+                            : team.gd < 0
+                              ? "text-red-500"
+                              : "text-gray-500"
+                        }
+                      >
+                        {team.gd > 0 ? "+" : ""}
+                        {team.gd}
+                      </span>
                     </td>
                     <td className="px-5 py-5 text-sm font-black text-[#02167f]">
                       {team.points}
@@ -116,7 +123,7 @@ export default function LeagueTablePage() {
       <PageHero
         eyebrow="Competition"
         title="League Table"
-        description="Track the competition standings, club positions, points and recent form."
+        description="UMB Division One League — Zone 1A standings, club positions, points and recent form."
         breadcrumbs={[{ label: "Football" }, { label: "League Table" }]}
       />
       <Suspense fallback={<div className="h-96" />}>

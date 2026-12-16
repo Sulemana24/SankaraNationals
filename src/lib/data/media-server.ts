@@ -1,81 +1,85 @@
 import { createClient } from "@/lib/supabase/server";
-import type { MediaGallery, MediaItem } from "@/lib/supabase/types";
 
-export async function getMediaGalleries(
-  options: {
-    isPublic?: boolean;
-    eventType?: "match" | "training" | "event" | "community" | "other";
-    seasonId?: string;
-    matchId?: string;
-    limit?: number;
-  } = {}
-): Promise<MediaGallery[]> {
-  const supabase = await createClient();
-
-  let query = supabase
-    .from("media_galleries")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (options.isPublic !== undefined) {
-    query = query.eq("is_public", options.isPublic);
-  }
-  if (options.eventType) {
-    query = query.eq("event_type", options.eventType);
-  }
-  if (options.seasonId) {
-    query = query.eq("season_id", options.seasonId);
-  }
-  if (options.matchId) {
-    query = query.eq("match_id", options.matchId);
-  }
-  if (options.limit) {
-    query = query.limit(options.limit);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("Error fetching media galleries:", error);
-    return [];
-  }
-
-  return data || [];
+export interface PublicMediaItem {
+  id: string;
+  title: string;
+  description: string;
+  type: "video" | "photos";
+  url: string;
+  coverImage: string | null;
+  galleryTitle: string;
+  gallerySlug: string;
+  date: string;
+  youtubeId: string | null;
 }
 
-export async function getMediaGalleryById(id: string): Promise<(MediaGallery & { media_items: MediaItem[] }) | null> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("media_galleries")
-    .select(`
-      *,
-      media_items(*)
-    `)
-    .eq("id", id)
-    .single();
-
-  if (error) {
-    console.error("Error fetching media gallery:", error);
+export function getYouTubeId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtu.be")) return u.pathname.slice(1) || null;
+    if (u.hostname.includes("youtube.com")) {
+      if (u.pathname.startsWith("/watch")) return u.searchParams.get("v");
+      if (u.pathname.startsWith("/embed/"))
+        return u.pathname.split("/")[2] || null;
+      if (u.pathname.startsWith("/shorts/"))
+        return u.pathname.split("/")[2] || null;
+    }
+    return null;
+  } catch {
     return null;
   }
-
-  return data;
 }
 
-export async function getMediaItems(galleryId: string): Promise<MediaItem[]> {
+export async function getPublicMedia(): Promise<PublicMediaItem[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("media_items")
-    .select("*")
-    .eq("gallery_id", galleryId)
-    .order("display_order", { ascending: true });
+    .select(
+      `
+      id,
+      title,
+      description,
+      type,
+      url,
+      thumbnail_url,
+      created_at,
+      gallery:media_galleries(
+        title,
+        slug,
+        is_public
+      )
+    `,
+    )
+    .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Error fetching media items:", error);
+    console.error("Error fetching public media:", error);
     return [];
   }
 
-  return data || [];
+  return (data ?? [])
+    .filter((m: any) => m.gallery?.is_public !== false)
+    .map((m: any) => {
+      const rawType = String(m.type).toLowerCase();
+      const isVideo = rawType === "video";
+
+      return {
+        id: m.id,
+        title: m.title ?? "Untitled",
+        description: m.description ?? "",
+        type: isVideo ? "video" : "photos",
+        url: m.url,
+        coverImage: m.thumbnail_url ?? (isVideo ? youtubeThumb(m.url) : null),
+        galleryTitle: m.gallery?.title ?? "Uncategorized",
+        gallerySlug: m.gallery?.slug ?? "",
+        date: (m.created_at ?? "").slice(0, 10),
+        youtubeId: isVideo ? getYouTubeId(m.url) : null,
+      };
+    });
+}
+
+function youtubeThumb(url: string): string | null {
+  const id = getYouTubeId(url);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
 }

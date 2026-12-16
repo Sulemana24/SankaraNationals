@@ -230,3 +230,32 @@ export async function getMatchEvents(matchId: string): Promise<MatchEvent[]> {
 
   return data || [];
 }
+
+export async function getFinishedMatches(
+  limit = 10,
+): Promise<MatchWithRelations[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("matches")
+    .select(
+      `
+      *,
+      competition:competitions(*),
+      season:seasons(*),
+      home_team:teams!matches_home_team_id_fkey(*),
+      away_team:teams!matches_away_team_id_fkey(*)
+    `,
+    )
+    .eq("status", "completed")
+    .order("match_date", { ascending: false })
+    .order("kickoff_time", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("Error fetching finished matches:", error);
+    return [];
+  }
+
+  return data || [];
+}

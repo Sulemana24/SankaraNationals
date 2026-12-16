@@ -9,8 +9,11 @@ import {
   FolderOpen,
   User,
   Link2,
+  Video,
+  FileText,
 } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/types/media";
+import { getYouTubeId } from "@/lib/types/media";
 
 interface MediaFormProps {
   initialMedia?: MediaItem;
@@ -18,20 +21,21 @@ interface MediaFormProps {
   submitLabel?: string;
 }
 
-type MediaFormValues = Omit<MediaItem, "id">;
+type MediaFormValues = Omit<MediaItem, "id" | "youtubeId">;
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#02167f] focus:ring-2 focus:ring-[#02167f]/10";
 
 const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
-const types: MediaType[] = ["Image", "Video", "Document"];
+const types: MediaType[] = ["Video", "Image", "Document"];
 
 const emptyForm: MediaFormValues = {
   name: "",
-  type: "Image",
+  description: "",
+  type: "Video",
   url: "",
-  folder: "",
+  folder: "Videos",
   sizeKb: undefined,
   uploadedBy: "",
   uploadedAt: new Date().toISOString().slice(0, 10),
@@ -39,7 +43,7 @@ const emptyForm: MediaFormValues = {
 
 function getInitialValues(item?: MediaItem): MediaFormValues {
   if (!item) return emptyForm;
-  return { ...emptyForm, ...item };
+  return { ...emptyForm, ...item, type: item.type ?? "Video" };
 }
 
 function NumberField({
@@ -82,6 +86,8 @@ export default function MediaForm({
   );
   const [error, setError] = useState("");
 
+  const isVideo = form.type === "Video";
+
   function update<K extends keyof MediaFormValues>(
     field: K,
     value: MediaFormValues[K],
@@ -94,12 +100,16 @@ export default function MediaForm({
     setError("");
 
     if (!form.name.trim()) {
-      setError("Please enter a media name.");
+      setError("Please enter a title.");
       return;
     }
 
     if (!form.url.trim()) {
-      setError("Please provide a media URL.");
+      setError(
+        isVideo
+          ? "Please paste a YouTube link."
+          : "Please provide a media URL.",
+      );
       return;
     }
 
@@ -107,6 +117,15 @@ export default function MediaForm({
       new URL(form.url);
     } catch {
       setError("Please enter a valid URL (including http:// or https://).");
+      return;
+    }
+
+    const youtubeId = isVideo ? getYouTubeId(form.url) : null;
+
+    if (isVideo && !youtubeId) {
+      setError(
+        "Please enter a valid YouTube link (watch, youtu.be, embed or shorts).",
+      );
       return;
     }
 
@@ -125,10 +144,12 @@ export default function MediaForm({
 
     const item: MediaItem = {
       ...form,
-      id: initialMedia?.id ?? "",
+      id: initialMedia?.id ?? crypto.randomUUID(),
       name: form.name.trim(),
+      description: form.description?.trim() || undefined,
       url: form.url.trim(),
       folder: form.folder.trim(),
+      youtubeId: youtubeId ?? undefined,
       uploadedBy: form.uploadedBy?.trim() || undefined,
       uploadedAt: form.uploadedAt || new Date().toISOString().slice(0, 10),
     };
@@ -152,11 +173,11 @@ export default function MediaForm({
           </Link>
 
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {initialMedia ? "Edit Media" : "Upload Media"}
+            {initialMedia ? "Edit Media" : "Add Media"}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Add or update an image, video or document in the library.
+            Add a video (YouTube link), image or document to the library.
           </p>
         </div>
       </div>
@@ -174,25 +195,25 @@ export default function MediaForm({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="mb-6 flex items-center gap-3">
           <div className="rounded-xl bg-blue-50 p-3 text-[#02167f]">
-            <ImageIcon size={20} />
+            {isVideo ? <Video size={20} /> : <ImageIcon size={20} />}
           </div>
           <div>
             <h2 className="font-bold text-slate-900">Asset Details</h2>
             <p className="text-sm text-slate-500">
-              Name, type and source URL of the file.
+              Title, type, short description and source link.
             </p>
           </div>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
           <div>
-            <label className={labelClass}>Media Name *</label>
+            <label className={labelClass}>Title *</label>
             <input
               required
               value={form.name}
               onChange={(event) => update("name", event.target.value)}
               className={inputClass}
-              placeholder="e.g. Team photo — home opener"
+              placeholder="e.g. Sankara Nationals 2–1 Real Tamale United | Highlights"
             />
           </div>
 
@@ -214,20 +235,53 @@ export default function MediaForm({
           </div>
 
           <div className="md:col-span-2">
-            <label className={labelClass}>Source URL *</label>
+            <label className={labelClass}>Short Description</label>
+            <textarea
+              value={form.description ?? ""}
+              onChange={(event) => update("description", event.target.value)}
+              rows={3}
+              maxLength={300}
+              className={`${inputClass} resize-none`}
+              placeholder="A short summary shown under the title."
+            />
+            <p className="mt-1 text-right text-xs text-slate-400">
+              {(form.description ?? "").length}/300
+            </p>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelClass}>
+              {isVideo ? "YouTube Link *" : "Source URL *"}
+            </label>
             <div className="relative">
-              <Link2
-                size={17}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              />
+              {isVideo ? (
+                <Video
+                  size={17}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+              ) : (
+                <Link2
+                  size={17}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+              )}
               <input
                 required
                 value={form.url}
                 onChange={(event) => update("url", event.target.value)}
                 className={`${inputClass} pl-11`}
-                placeholder="https://..."
+                placeholder={
+                  isVideo
+                    ? "https://www.youtube.com/watch?v=..."
+                    : "https://..."
+                }
               />
             </div>
+            {isVideo && (
+              <p className="mt-1.5 text-xs text-slate-400">
+                Supports youtube.com/watch, youtu.be, /embed and /shorts links.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -241,7 +295,7 @@ export default function MediaForm({
           <div>
             <h2 className="font-bold text-slate-900">Organization</h2>
             <p className="text-sm text-slate-500">
-              Folder, size and upload metadata.
+              Folder, date and upload metadata.
             </p>
           </div>
         </div>
@@ -254,15 +308,19 @@ export default function MediaForm({
               value={form.folder}
               onChange={(event) => update("folder", event.target.value)}
               className={inputClass}
-              placeholder="e.g. Matches / 2026"
+              placeholder="e.g. Highlights / 2026"
             />
           </div>
 
-          <NumberField
-            label="File Size (KB)"
-            value={form.sizeKb}
-            onChange={(value) => update("sizeKb", value)}
-          />
+          <div>
+            <label className={labelClass}>Date</label>
+            <input
+              type="date"
+              value={form.uploadedAt}
+              onChange={(event) => update("uploadedAt", event.target.value)}
+              className={inputClass}
+            />
+          </div>
 
           <div>
             <label className={labelClass}>Uploaded By</label>
@@ -280,15 +338,13 @@ export default function MediaForm({
             </div>
           </div>
 
-          <div>
-            <label className={labelClass}>Upload Date</label>
-            <input
-              type="date"
-              value={form.uploadedAt}
-              onChange={(event) => update("uploadedAt", event.target.value)}
-              className={inputClass}
+          {!isVideo && (
+            <NumberField
+              label="File Size (KB)"
+              value={form.sizeKb}
+              onChange={(value) => update("sizeKb", value)}
             />
-          </div>
+          )}
         </div>
       </section>
 
